@@ -549,14 +549,8 @@ p {
 .t-framework { --node: var(--node-framework); }
 .t-person { --node: var(--node-person); }
 
-.segmented {
-  margin: var(--s5) 0 var(--s3);
-}
-
-.btn[aria-selected='true'] {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 6px;
+.segmented.map-view-switch {
+  margin-top: var(--s5);
 }
 
 .map-graph svg {

@@ -47,11 +47,11 @@ export function MapScreen({ onOpenEntry }: Props) {
         </p>
       ) : (
         <>
-          <div className="row segmented" role="tablist" aria-label="Map view">
-            <button className="btn btn-quiet small" role="tab" aria-selected={view === 'graph'} onClick={() => setView('graph')}>
+          <div className="segmented map-view-switch" role="tablist" aria-label="Map view">
+            <button role="tab" aria-selected={view === 'graph'} onClick={() => setView('graph')}>
               Map
             </button>
-            <button className="btn btn-quiet small" role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>
+            <button role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>
               List
             </button>
           </div>

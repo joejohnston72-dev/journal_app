@@ -413,14 +413,9 @@ p {
 .t-framework { --node: var(--node-framework); }
 .t-person { --node: var(--node-person); }
 
-.segmented {
-  margin: var(--s5) 0 var(--s3);
-}
-
-.btn[aria-selected='true'] {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 6px;
+/* Map view switcher sits below the loop card, so it needs space above. */
+.segmented.map-view-switch {
+  margin-top: var(--s5);
 }
 
 .map-graph svg {
@@ -542,4 +537,141 @@ p {
 
 .timeline li {
   padding: var(--s1) 0;
+}
+
+/* PROG-1: quiet streak dots. No flames, no numbers shouting. */
+.streak {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin: calc(-1 * var(--s2)) 0 var(--s4);
+}
+.streak-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+.streak-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  transition: background var(--dur) var(--ease);
+}
+.streak-dot[data-written] {
+  background: var(--accent);
+  border-color: var(--accent);
+  opacity: 0.8;
+}
+.streak-dot[data-today]:not([data-written]) {
+  border-color: var(--muted);
+}
+
+/* Journal view switch */
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px;
+  margin: calc(-1 * var(--s3)) 0 var(--s4);
+}
+.segmented button {
+  appearance: none;
+  border: none;
+  background: none;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: var(--s2) var(--s4);
+  min-height: 36px;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.segmented button[aria-selected='true'] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* PROG-2 / PRM-5: calendar, one prompt per day */
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cal-title {
+  margin: 0;
+  font-weight: 600;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: var(--s2) 0 var(--s4);
+}
+.cal-wd {
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  padding-bottom: var(--s1);
+}
+.cal-day {
+  appearance: none;
+  aspect-ratio: 1;
+  min-height: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.cal-day[data-past] {
+  color: var(--muted);
+}
+.cal-day[data-today] .cal-num {
+  font-weight: 700;
+}
+.cal-day[aria-pressed='true'] {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+.cal-day[data-target] {
+  border-color: var(--line);
+  border-style: dashed;
+}
+.cal-day[draggable='true'] {
+  cursor: grab;
+}
+.cal-num {
+  font-size: var(--text-sm);
+}
+.cal-marks {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+.cal-written {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.8;
+}
+.cal-prompt {
+  width: 10px;
+  height: 2px;
+  margin-top: 2px;
+  border-radius: 1px;
+  background: var(--text-soft);
+  opacity: 0.6;
+}
+.cal-prompt[data-done] {
+  opacity: 0.25;
+}
+.cal-detail {
+  margin-bottom: var(--s4);
 }

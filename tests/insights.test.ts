@@ -26,16 +26,25 @@ describe('insights loop (LOOP-1)', () => {
     expect(quoteIsVerbatim('I', E1)).toBe(false);
   });
 
-  it('sends only new, non-private, non-binned entries, and keeps a ref table locally', async () => {
+  it('sends every new entry in full, private included, but not binned ones, and keeps a ref table locally', async () => {
     const { db, e1 } = await seeded();
     await createEntry(db, { body: 'Secret', isPrivate: true });
     const binned = await createEntry(db, { body: 'Binned' });
     await db.entries.update(binned.id, { deletedAt: Date.now() });
     const { request, pending } = await buildRequest(db);
-    expect(request.entries.map((e) => e.text)).toEqual([E1, E2]);
-    expect(JSON.stringify(request)).not.toContain('Secret');
+    expect(request.entries.map((e) => e.text)).toEqual([E1, E2, 'Secret']);
+    expect(JSON.stringify(request)).not.toContain('Binned');
     expect(pending.entries.e1!.id).toBe(e1.id);
     expect(request.map).toMatch(/^m1 theme: Home/);
+  });
+
+  it('sends everything since the last update: no entry count or length cap', async () => {
+    const db = freshDb();
+    const long = 'word '.repeat(2000).trim();
+    for (let i = 0; i < 20; i++) await createEntry(db, { body: i === 0 ? long : `Entry ${i}` });
+    const { request } = await buildRequest(db);
+    expect(request.entries).toHaveLength(20);
+    expect(request.entries.some((e) => e.text === long)).toBe(true);
   });
 
   it('analyst v1 sample reply files cleanly: proposals pending, made-up quote rejected, prompts queued with origins', async () => {

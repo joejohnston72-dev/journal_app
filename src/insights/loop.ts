@@ -14,12 +14,11 @@ import { activeNodes, isNodeType, mapSummary } from './map';
  * and keeps the ref table locally. Step 2 is Claude (pasted today; a server
  * job later). Step 3 `applyReply` checks every quote word for word against the
  * entry it names, drops anything it can't verify, and files the rest.
- * Private and binned entries never leave the device.
+ * Every entry written or edited since the last update is sent in full, private ones
+ * included (Joe's choice, 2026-12-01). Binned entries are not sent.
  */
 
 const PENDING_KEY = 'insights.pendingRequest';
-const MAX_ENTRIES = 12;
-const MAX_CHARS = 3000;
 
 export interface PendingRequest {
   id: string;
@@ -53,11 +52,11 @@ export async function entriesToAnalyse(db: JournalDB): Promise<Entry[]> {
   const done = new Map<string, string | null>();
   for (const r of runs.sort((a, b) => a.createdAt - b.createdAt)) for (const [id, rev] of Object.entries(r.entries)) done.set(id, rev);
   const all = await db.entries.orderBy('originalDate').toArray();
-  return all.filter((e) => !e.deletedAt && !e.isPrivate && cleanBody(e.body) && (!done.has(e.id) || done.get(e.id) !== e.headRevisionId));
+  return all.filter((e) => !e.deletedAt && cleanBody(e.body) && (!done.has(e.id) || done.get(e.id) !== e.headRevisionId));
 }
 
 export async function buildRequest(db: JournalDB, now = new Date()): Promise<{ request: AnalysisRequest; pending: PendingRequest }> {
-  const entries = (await entriesToAnalyse(db)).slice(0, MAX_ENTRIES);
+  const entries = await entriesToAnalyse(db);
   const nodes = await activeNodes(db);
   const summary = mapSummary(nodes);
   const prompts = await db.prompts.orderBy('order').toArray();
@@ -67,12 +66,11 @@ export async function buildRequest(db: JournalDB, now = new Date()): Promise<{ r
   const reqEntries = entries.map((e, i) => {
     const ref = `e${i + 1}`;
     pending.entries[ref] = { id: e.id, revisionId: e.headRevisionId, date: e.originalDate };
-    const text = cleanBody(e.body);
     return {
       ref,
       date: e.originalDate.slice(0, 10),
       prompt: e.promptId ? (byId.get(e.promptId)?.text ?? null) : null,
-      text: text.length > MAX_CHARS ? `${text.slice(0, MAX_CHARS)}…` : text,
+      text: cleanBody(e.body),
     };
   });
   const request: AnalysisRequest = {

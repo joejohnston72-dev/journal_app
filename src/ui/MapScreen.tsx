@@ -112,7 +112,7 @@ function LoopCard() {
       </p>
       <p className="muted small">
         Claude reads your newest entries and the map, suggests changes for you to approve, notes what it sees, and writes new prompts that follow
-        your threads. Private entries are never sent.
+        your threads. Everything you’ve written since the last update is sent, private entries included. Entries in the bin are not.
       </p>
       {stage === 'idle' ? (
         <button className="btn btn-primary" disabled={!waiting} onClick={() => void copy()}>

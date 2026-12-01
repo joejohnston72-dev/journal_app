@@ -2,15 +2,17 @@ import { useEffect, useState } from 'react';
 import { Today } from './ui/Today';
 import { Journal } from './ui/Journal';
 import { Settings } from './ui/Settings';
+import { MapScreen } from './ui/MapScreen';
 import { EntryEditor } from './ui/EntryEditor';
 import { Reflect } from './ui/Reflect';
 import { db } from './db/schema';
 import { findTodaysEntry } from './db/entries';
 
-type Tab = 'today' | 'journal' | 'settings';
+type Tab = 'today' | 'journal' | 'map' | 'settings';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'today', label: 'Today' },
   { id: 'journal', label: 'Journal' },
+  { id: 'map', label: 'Map' },
   { id: 'settings', label: 'Settings' },
 ];
 
@@ -43,6 +45,7 @@ export function App() {
     <div className="app">
       {tab === 'today' && <Today onWrite={open} />}
       {tab === 'journal' && <Journal onOpen={(entryId) => open({ entryId })} />}
+      {tab === 'map' && <MapScreen onOpenEntry={(entryId) => open({ entryId })} />}
       {tab === 'settings' && <Settings />}
 
       <nav className="tabbar" aria-label="Main">

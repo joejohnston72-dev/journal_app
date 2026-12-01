@@ -1,0 +1,31 @@
+{
+  "version": "v1",
+  "note": "Sample request (what Copy for Claude produces, minus the instructions) and an expected reply. Tests check the reply files cleanly: quotes verified, prompts queued, the made-up quote rejected.",
+  "input": {
+    "format": "journal-analysis-request",
+    "analyst": "v1",
+    "today": "2026-11-26",
+    "entries": [
+      { "ref": "e1", "date": "2026-11-24", "prompt": "What is asking for your attention this morning?", "text": "The house move. I keep putting off the call to the agent because once I call, it's real. I value being settled more than I admit." },
+      { "ref": "e2", "date": "2026-11-25", "prompt": null, "text": "Walked before work. Clearer. I think I avoid decisions that close doors, even good ones." }
+    ],
+    "map": "m1 theme: Home (2 quotes, last 2026-11-20)",
+    "promptRatings": [{ "text": "Which belief of yours would you most like to test this week?", "rating": -1, "skips": 2, "note": "Too abstract before coffee" }],
+    "queued": ["What is one thing you're looking forward to this week?"]
+  },
+  "expectedOutput": {
+    "map": [
+      { "action": "add", "type": "value", "label": "Being settled", "note": "Stability matters more than you say out loud", "quotes": [{ "entry": "e1", "quote": "I value being settled more than I admit" }], "links": ["m1"], "reason": "Named directly on 24 Nov" },
+      { "action": "add", "type": "pattern", "label": "Avoiding door-closing decisions", "quotes": [{ "entry": "e2", "quote": "I think I avoid decisions that close doors, even good ones." }, { "entry": "e1", "quote": "once I call, it's real" }], "links": [], "reason": "Shows up in both entries" },
+      { "action": "evidence", "node": "m1", "quotes": [{ "entry": "e1", "quote": "The house move." }], "reason": "Another home entry" },
+      { "action": "add", "type": "belief", "label": "Made up", "quotes": [{ "entry": "e1", "quote": "I never wrote this sentence" }], "reason": "Should be rejected: not verbatim" }
+    ],
+    "insights": [
+      { "kind": "pattern", "text": "Two mornings running, the hard part wasn't the task but the moment it becomes real.", "quotes": [{ "entry": "e1", "quote": "once I call, it’s real" }], "nodes": ["m1"] }
+    ],
+    "prompts": [
+      { "text": "What would make calling the agent feel smaller?", "why": "Follows the 24 Nov entry about putting off the call", "entries": ["e1"], "nodes": ["m1"] },
+      { "text": "Which door are you keeping open, and what is it costing you?", "why": "The door-closing pattern from 25 Nov", "entries": ["e2"], "nodes": [] }
+    ]
+  }
+}

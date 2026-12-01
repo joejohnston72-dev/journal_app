@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Prompt } from '../db/schema';
 import { longDate } from '../lib/format';
 import { findTodaysEntry } from '../db/entries';
+import { getStreak, streakLine } from '../progress/streaks';
 import { fallbackPrompt, localDay, ratePrompt, skipPrompt, todaysPrompt } from '../prompts/library';
 
 interface Props {
@@ -23,6 +24,7 @@ export function Today({ onWrite }: Props) {
   const served = useLiveQuery(() => (servedId ? db.prompts.get(servedId) : undefined), [servedId]);
   // One entry per day: the prompt answer and any quick thoughts all land here.
   const todays = useLiveQuery(() => findTodaysEntry(db, new Date()), [day]);
+  const streak = useLiveQuery(() => getStreak(db, new Date()), [day]);
 
   if (servedId === undefined) return <main className="screen" />;
   const text = served?.text ?? fallbackPrompt(now);
@@ -31,6 +33,16 @@ export function Today({ onWrite }: Props) {
     <main className="screen">
       <p className="eyebrow">{longDate(now)}</p>
       <h1>{now.getHours() < 12 ? 'Good morning' : 'Welcome back'}</h1>
+      {streak && (
+        <div className="streak" aria-label={streakLine(streak)}>
+          <span className="streak-dots" aria-hidden="true">
+            {streak.week.map((w) => (
+              <span key={w.day} className="streak-dot" data-written={w.written || undefined} data-today={w.day === day || undefined} />
+            ))}
+          </span>
+          <span className="muted small">{streakLine(streak)}</span>
+        </div>
+      )}
       {notice && <p className="notice small">{notice}</p>}
       <section className="card" aria-label="Today’s prompt">
         <p className="eyebrow">Today’s prompt</p>

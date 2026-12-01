@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Entry } from '../db/schema';
 import { displayTitle } from '../db/entries';
 import { shortDate } from '../lib/format';
+import { Calendar } from './Calendar';
 
 interface Props {
   onOpen: (entryId: string) => void;
@@ -10,6 +11,21 @@ interface Props {
 
 export function Journal({ onOpen }: Props) {
   const [showBin, setShowBin] = useState(false);
+  const [view, setView] = useState<'list' | 'calendar'>(() => {
+    try {
+      return localStorage.getItem('journalView') === 'calendar' ? 'calendar' : 'list';
+    } catch {
+      return 'list';
+    }
+  });
+  const pick = (v: 'list' | 'calendar') => {
+    setView(v);
+    try {
+      localStorage.setItem('journalView', v);
+    } catch {
+      /* per-device convenience only */
+    }
+  };
   const all = useLiveQuery(() => db.entries.orderBy('originalDate').reverse().toArray(), []);
   if (!all) return <main className="screen" />;
   const live = all.filter((e) => !e.deletedAt);
@@ -18,14 +34,27 @@ export function Journal({ onOpen }: Props) {
   return (
     <main className="screen">
       <h1>Journal</h1>
-      {live.length === 0 && <p className="muted">Nothing here yet. Your entries will gather here, newest first.</p>}
-      <EntryList entries={live} onOpen={onOpen} />
-      {binned.length > 0 && (
+      <div className="segmented" role="tablist" aria-label="View">
+        <button role="tab" aria-selected={view === 'list'} onClick={() => pick('list')}>
+          List
+        </button>
+        <button role="tab" aria-selected={view === 'calendar'} onClick={() => pick('calendar')}>
+          Calendar
+        </button>
+      </div>
+      {view === 'calendar' && <Calendar onOpen={onOpen} />}
+      {view === 'list' && (
         <>
-          <button className="btn btn-quiet small" onClick={() => setShowBin(!showBin)}>
-            {showBin ? 'Hide bin' : `Bin (${binned.length})`}
-          </button>
-          {showBin && <EntryList entries={binned} onOpen={onOpen} />}
+          {live.length === 0 && <p className="muted">Nothing here yet. Your entries will gather here, newest first.</p>}
+          <EntryList entries={live} onOpen={onOpen} />
+          {binned.length > 0 && (
+            <>
+              <button className="btn btn-quiet small" onClick={() => setShowBin(!showBin)}>
+                {showBin ? 'Hide bin' : `Bin (${binned.length})`}
+              </button>
+              {showBin && <EntryList entries={binned} onOpen={onOpen} />}
+            </>
+          )}
         </>
       )}
     </main>

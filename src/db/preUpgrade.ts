@@ -2,7 +2,7 @@ import Dexie from 'dexie';
 import { SNAPSHOT_FORMAT } from '../backup/snapshot';
 
 /** Must equal the highest version(n) in schema.ts. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 4;
 
 /**
  * Rule 2: before the local schema is upgraded, copy everything into a separate
@@ -19,10 +19,16 @@ export async function backupBeforeUpgrade(name = 'journal', target = SCHEMA_VERS
     const read = (t: string) => (tables.includes(t) ? probe.table(t).toArray() : Promise.resolve([]));
     const snapshot = {
       format: SNAPSHOT_FORMAT,
-      version: 1,
+      version: 4,
       exportedAt: now.toISOString(),
       entries: await read('entries'),
       revisions: await read('revisions'),
+      prompts: await read('prompts'),
+      sessions: await read('sessions'),
+      mapNodes: await read('mapNodes'),
+      mapProposals: await read('mapProposals'),
+      insights: await read('insights'),
+      analysisRuns: await read('analysisRuns'),
     };
     const store = new Dexie(`${name}-preupgrade`);
     store.version(1).stores({ snapshots: 'id' });

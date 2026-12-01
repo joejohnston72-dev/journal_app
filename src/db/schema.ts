@@ -86,6 +86,10 @@ export interface Prompt {
   /** Per-prompt feedback (PRM-3): 1 = helpful, -1 = not for me. */
   rating: 1 | -1 | null;
   feedback: string | null;
+  /** Entries this prompt grew out of (PRM-7, LOOP-1). Set by the insights loop. */
+  originEntryIds?: string[];
+  /** Map nodes this prompt follows up (MAP-4). */
+  originNodeIds?: string[];
 }
 
 export interface Session {
@@ -100,6 +104,90 @@ export interface Session {
   note: string | null;
 }
 
+/** MAP-1 node types (brief → Mind map). `person` is opt-in. */
+export type NodeType = 'theme' | 'value' | 'belief' | 'goal' | 'question' | 'idea' | 'pattern' | 'framework' | 'person';
+
+/** MAP-3: an exact quote from an entry, with its date. No AI node exists without one. */
+export interface Evidence {
+  entryId: string;
+  quote: string;
+  /** The entry's originalDate. */
+  date: string;
+  /** Analysis run that found it; null = added by you. */
+  runId: string | null;
+}
+
+export interface MapNode {
+  id: string;
+  type: NodeType;
+  label: string;
+  /** One line in your words or Claude's, optional. */
+  note: string | null;
+  evidence: Evidence[];
+  /** Related node ids (undirected edges). */
+  links: string[];
+  /** Retired nodes stay forever (never deleted); merged ones point at the survivor. */
+  status: 'active' | 'retired';
+  mergedInto: string | null;
+  /** 1 = you edited it; AI proposals can no longer change it (MAP-2). */
+  locked: 0 | 1;
+  createdBy: 'ai' | 'you';
+  createdAt: number;
+  updatedAt: number;
+  /** MAP timeline: what happened to this node, oldest first. */
+  history: { at: number; what: string }[];
+}
+
+export type ProposalKind = 'add' | 'evidence' | 'link' | 'rename' | 'merge' | 'retire';
+
+/** Claude proposes, you decide (Map inbox). Kept forever, whatever the decision. */
+export interface MapProposal {
+  id: string;
+  runId: string;
+  kind: ProposalKind;
+  /** add: new node. */
+  type?: NodeType;
+  label?: string;
+  note?: string | null;
+  /** evidence / link / rename / merge / retire: the node(s) it is about. */
+  nodeId?: string;
+  otherNodeId?: string;
+  /** add: existing nodes to link the new one to. */
+  links?: string[];
+  evidence: Evidence[];
+  reason: string;
+  status: 'pending' | 'accepted' | 'rejected';
+  createdAt: number;
+  decidedAt: number | null;
+}
+
+export type InsightKind = 'pattern' | 'idea' | 'question' | 'shift';
+
+/** PROG-4 / MAP-5: something the analysis noticed, with the words it came from. */
+export interface Insight {
+  id: string;
+  runId: string;
+  kind: InsightKind;
+  text: string;
+  evidence: Evidence[];
+  nodeIds: string[];
+  status: 'new' | 'kept' | 'dismissed';
+  createdAt: number;
+}
+
+/** MAP-4: one pass of the loop, with exactly what was sent, so Settings can show it. */
+export interface AnalysisRun {
+  id: string;
+  createdAt: number;
+  analystVersion: string;
+  /** Entry id → revision id analysed, so an edited entry is analysed again. */
+  entries: Record<string, string | null>;
+  /** The compact map summary the analyst read. */
+  mapSummary: string;
+  counts: { proposals: number; insights: number; prompts: number; rejected: number };
+  rejected: string[];
+}
+
 export interface Meta {
   key: string;
   value: unknown;
@@ -111,6 +199,10 @@ export class JournalDB extends Dexie {
   meta!: EntityTable<Meta, 'key'>;
   prompts!: EntityTable<Prompt, 'id'>;
   sessions!: EntityTable<Session, 'id'>;
+  mapNodes!: EntityTable<MapNode, 'id'>;
+  mapProposals!: EntityTable<MapProposal, 'id'>;
+  insights!: EntityTable<Insight, 'id'>;
+  analysisRuns!: EntityTable<AnalysisRun, 'id'>;
 
   constructor(name = 'journal') {
     super(name);
@@ -125,6 +217,13 @@ export class JournalDB extends Dexie {
     this.version(2).stores({
       prompts: 'id, status, order, servedOn, source',
       sessions: 'id, date, promptId',
+    });
+    // v4: mind map, insights and the analysis loop (LOOP-1, MAP-1..5, PROG-4). Adds tables only.
+    this.version(4).stores({
+      mapNodes: 'id, type, status, updatedAt',
+      mapProposals: 'id, status, runId, createdAt',
+      insights: 'id, kind, status, createdAt, runId',
+      analysisRuns: 'id, createdAt',
     });
   }
 }

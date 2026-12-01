@@ -1,4 +1,4 @@
-import type { Entry, JournalDB, Prompt, Revision, Session } from '../db/schema';
+import type { AnalysisRun, Entry, Insight, JournalDB, MapNode, MapProposal, Prompt, Revision, Session } from '../db/schema';
 
 /**
  * Snapshot = the manual backup file and the nightly backup format (DATA-4, DATA-6).
@@ -7,8 +7,8 @@ import type { Entry, JournalDB, Prompt, Revision, Session } from '../db/schema';
  */
 
 export const SNAPSHOT_FORMAT = 'journal-app-snapshot';
-/** v2 adds prompts and sessions. v1 files (no prompts) still restore. */
-export const SNAPSHOT_VERSION = 2;
+/** v2 adds prompts and sessions; v3 adds the mind map and insights. Older files still restore. */
+export const SNAPSHOT_VERSION = 3;
 
 export interface Snapshot {
   format: typeof SNAPSHOT_FORMAT;
@@ -18,7 +18,13 @@ export interface Snapshot {
   revisions: Revision[];
   prompts?: Prompt[];
   sessions?: Session[];
+  mapNodes?: MapNode[];
+  mapProposals?: MapProposal[];
+  insights?: Insight[];
+  analysisRuns?: AnalysisRun[];
 }
+
+const EXTRA = ['mapNodes', 'mapProposals', 'insights', 'analysisRuns'] as const;
 
 export interface RestoreReport {
   entriesAdded: number;
@@ -27,10 +33,12 @@ export interface RestoreReport {
   revisionsSkipped: number;
   promptsAdded: number;
   sessionsAdded: number;
+  mapRowsAdded: number;
 }
 
 export async function exportSnapshot(db: JournalDB, now = new Date()): Promise<Snapshot> {
-  return db.transaction('r', [db.entries, db.revisions, db.prompts, db.sessions], async () => ({
+  const tables = [db.entries, db.revisions, db.prompts, db.sessions, db.mapNodes, db.mapProposals, db.insights, db.analysisRuns];
+  return db.transaction('r', tables, async () => ({
     format: SNAPSHOT_FORMAT,
     version: SNAPSHOT_VERSION,
     exportedAt: now.toISOString(),
@@ -38,6 +46,10 @@ export async function exportSnapshot(db: JournalDB, now = new Date()): Promise<S
     revisions: await db.revisions.toArray(),
     prompts: await db.prompts.toArray(),
     sessions: await db.sessions.toArray(),
+    mapNodes: await db.mapNodes.toArray(),
+    mapProposals: await db.mapProposals.toArray(),
+    insights: await db.insights.toArray(),
+    analysisRuns: await db.analysisRuns.toArray(),
   }));
 }
 
@@ -56,6 +68,12 @@ export function parseSnapshot(raw: unknown): Snapshot {
   if ((s.prompts !== undefined && !Array.isArray(s.prompts)) || (s.sessions !== undefined && !Array.isArray(s.sessions))) {
     throw new Error('This backup is incomplete.');
   }
+  for (const k of EXTRA) {
+    const rows = s[k] as unknown;
+    if (rows !== undefined && (!Array.isArray(rows) || rows.some((r) => typeof (r as { id?: unknown })?.id !== 'string'))) {
+      throw new Error('This backup is incomplete.');
+    }
+  }
   for (const p of s.prompts ?? []) {
     if (typeof p?.id !== 'string' || typeof p.text !== 'string') throw new Error('This backup contains a damaged prompt.');
   }
@@ -72,8 +90,16 @@ export function parseSnapshot(raw: unknown): Snapshot {
 
 export async function restoreSnapshot(db: JournalDB, input: unknown): Promise<RestoreReport> {
   const snap = parseSnapshot(input);
-  const report: RestoreReport = { entriesAdded: 0, entriesSkipped: 0, revisionsAdded: 0, revisionsSkipped: 0, promptsAdded: 0, sessionsAdded: 0 };
-  await db.transaction('rw', [db.entries, db.revisions, db.prompts, db.sessions], async () => {
+  const report: RestoreReport = { entriesAdded: 0, entriesSkipped: 0, revisionsAdded: 0, revisionsSkipped: 0, promptsAdded: 0, sessionsAdded: 0, mapRowsAdded: 0 };
+  const extra = [db.mapNodes, db.mapProposals, db.insights, db.analysisRuns];
+  await db.transaction('rw', [db.entries, db.revisions, db.prompts, db.sessions, ...extra], async () => {
+    for (const k of EXTRA) {
+      const table = db.table(k);
+      const have = new Set(await table.toCollection().primaryKeys());
+      const rows = ((snap[k] ?? []) as { id: string }[]).filter((r) => !have.has(r.id));
+      await table.bulkAdd(rows);
+      report.mapRowsAdded += rows.length;
+    }
     const haveP = new Set(await db.prompts.toCollection().primaryKeys());
     const prompts = (snap.prompts ?? []).filter((p) => !haveP.has(p.id));
     await db.prompts.bulkAdd(prompts);

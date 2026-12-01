@@ -7,9 +7,10 @@ import { Calendar } from './Calendar';
 
 interface Props {
   onOpen: (entryId: string) => void;
+  onWriteToday: () => void;
 }
 
-export function Journal({ onOpen }: Props) {
+export function Journal({ onOpen, onWriteToday }: Props) {
   const [showBin, setShowBin] = useState(false);
   const [view, setView] = useState<'list' | 'calendar'>(() => {
     try {
@@ -42,7 +43,7 @@ export function Journal({ onOpen }: Props) {
           Calendar
         </button>
       </div>
-      {view === 'calendar' && <Calendar onOpen={onOpen} />}
+      {view === 'calendar' && <Calendar onOpen={onOpen} onWriteToday={onWriteToday} />}
       {view === 'list' && (
         <>
           {live.length === 0 && <p className="muted">Nothing here yet. Your entries will gather here, newest first.</p>}

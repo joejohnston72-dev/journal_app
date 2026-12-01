@@ -92,7 +92,7 @@ function newRevision(
 export async function saveEntry(
   db: JournalDB,
   id: string,
-  patch: { body?: string; title?: string },
+  patch: { body?: string; title?: string; promptId?: string | null },
   now = Date.now(),
 ): Promise<Entry> {
   const deviceId = await getDeviceId(db);
@@ -108,6 +108,8 @@ export async function saveEntry(
     if (next.body === entry.body && next.title === entry.title && next.titleSource === entry.titleSource) {
       return entry;
     }
+    // PRM-7: a day page started as a quick thought picks up the prompt it later answers. Never replaces one already set.
+    if (patch.promptId && !entry.promptId) next.promptId = patch.promptId;
 
     const head = entry.headRevisionId ? await db.revisions.get(entry.headRevisionId) : undefined;
     const canAmend =

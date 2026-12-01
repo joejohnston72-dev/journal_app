@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Prompt } from '../db/schema';
-import { localDay } from '../prompts/library';
+import { fallbackPrompt, localDay } from '../prompts/library';
 import { movePrompt, promptsInRange } from '../prompts/schedule';
 import { canMove, monthDays, moveBlockedReason } from '../progress/calendar';
 import { writtenDays } from '../progress/streaks';
@@ -17,9 +17,10 @@ const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 interface Props {
   onOpen: (entryId: string) => void;
+  onWriteToday: () => void;
 }
 
-export function Calendar({ onOpen }: Props) {
+export function Calendar({ onOpen, onWriteToday }: Props) {
   const today = localDay();
   const [cursor, setCursor] = useState(() => {
     const d = new Date();
@@ -151,17 +152,23 @@ export function Calendar({ onOpen }: Props) {
           {new Date(selected + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
           {sel && ` · ${sel.status === 'queued' ? 'planned' : sel.status === 'answered' ? 'answered' : 'shown'}`}
         </p>
-        <p className="prompt-text">{sel ? sel.text : selected < today ? 'No prompt this day.' : 'No prompt planned yet.'}</p>
+        <p className="prompt-text">{sel ? sel.text : selected === today ? fallbackPrompt() : selected < today ? 'No prompt this day.' : 'No prompt planned yet.'}</p>
         <div className="row">
           {canMove(sel, today) && (
             <button className="btn small" onClick={() => setMoving(sel)}>
               Move to another day
             </button>
           )}
-          {selEntry && (
-            <button className="btn btn-quiet small" onClick={() => onOpen(selEntry)}>
-              Read this day
+          {selected === today ? (
+            <button className="btn btn-quiet small" onClick={onWriteToday}>
+              {selEntry ? 'Continue today' : 'Write today'}
             </button>
+          ) : (
+            selEntry && (
+              <button className="btn btn-quiet small" onClick={() => onOpen(selEntry)}>
+                Read this day
+              </button>
+            )
           )}
         </div>
       </div>

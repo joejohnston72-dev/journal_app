@@ -81,6 +81,8 @@ export interface Prompt {
   createdAt: number;
   /** Local day (YYYY-MM-DD) it was put on Today. */
   servedOn: string | null;
+  /** Day this prompt is planned for (local YYYY-MM-DD); one prompt per day. Added in schema v3. */
+  scheduledFor?: string | null;
   answeredAt: number | null;
   skipCount: number;
   /** Per-prompt feedback (PRM-3): 1 = helpful, -1 = not for me. */
@@ -218,6 +220,27 @@ export class JournalDB extends Dexie {
       prompts: 'id, status, order, servedOn, source',
       sessions: 'id, date, promptId',
     });
+    // v3: map prompts to days (PRM-1/5). Adds an index and fills it; no text is changed.
+    this.version(3)
+      .stores({ prompts: 'id, status, order, servedOn, source, scheduledFor' })
+      .upgrade(async (tx) => {
+        const table = tx.table('prompts');
+        const all = (await table.toArray()) as Prompt[];
+        const today = localDayOf(new Date());
+        const taken = new Set<string>();
+        for (const p of all) {
+          if (p.servedOn && p.status !== 'queued') {
+            taken.add(p.servedOn);
+            await table.update(p.id, { scheduledFor: p.servedOn });
+          }
+        }
+        let day = today;
+        for (const p of all.filter((x) => x.status === 'queued').sort((a, b) => a.order - b.order)) {
+          while (taken.has(day)) day = nextDay(day);
+          taken.add(day);
+          await table.update(p.id, { scheduledFor: day });
+        }
+      });
     // v4: mind map, insights and the analysis loop (LOOP-1, MAP-1..5, PROG-4). Adds tables only.
     this.version(4).stores({
       mapNodes: 'id, type, status, updatedAt',
@@ -226,6 +249,16 @@ export class JournalDB extends Dexie {
       analysisRuns: 'id, createdAt',
     });
   }
+}
+
+function localDayOf(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function nextDay(day: string): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y!, m! - 1, d! + 1)).toISOString().slice(0, 10);
 }
 
 export const db = new JournalDB();

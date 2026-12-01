@@ -1,5 +1,5 @@
 import Dexie from 'dexie';
-import { SNAPSHOT_FORMAT } from '../backup/snapshot';
+import { SNAPSHOT_FORMAT, SNAPSHOT_VERSION } from '../backup/snapshot';
 
 /** Must equal the highest version(n) in schema.ts. */
 export const SCHEMA_VERSION = 4;
@@ -19,7 +19,7 @@ export async function backupBeforeUpgrade(name = 'journal', target = SCHEMA_VERS
     const read = (t: string) => (tables.includes(t) ? probe.table(t).toArray() : Promise.resolve([]));
     const snapshot = {
       format: SNAPSHOT_FORMAT,
-      version: 4,
+      version: SNAPSHOT_VERSION,
       exportedAt: now.toISOString(),
       entries: await read('entries'),
       revisions: await read('revisions'),

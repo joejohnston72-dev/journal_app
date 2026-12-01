@@ -1,6 +1,7 @@
 import type { JournalDB, Prompt, PromptSource, Session } from '../db/schema';
 import { newId } from '../lib/id';
 import { STARTER_PROMPTS } from './starter';
+import { promptForDay, scheduleUnscheduled, skipDay } from './schedule';
 
 /**
  * Prompt library (PRM-1, PRM-3, PRM-4, PRM-6, PRM-7). Prompts are never deleted:
@@ -80,6 +81,7 @@ export async function importPrompts(
         order: ++order,
         createdAt: now,
         servedOn: null,
+        scheduledFor: null,
         answeredAt: null,
         skipCount: 0,
         rating: null,
@@ -87,20 +89,21 @@ export async function importPrompts(
       });
     }
     await db.prompts.bulkAdd(rows);
+    // PRM-1: every new prompt gets its own day, after the ones already planned.
+    await scheduleUnscheduled(db, localDay(new Date(now)));
     return { added: rows.length, skipped: items.length - rows.length };
   });
 }
 
-/** The prompt for today. Picks the next queued one the first time it is asked each day. */
+/** The prompt planned for today (PRM-1). Marked served the first time it is shown. */
 export async function todaysPrompt(db: JournalDB, d = new Date()): Promise<Prompt | null> {
   const day = localDay(d);
   return db.transaction('rw', db.prompts, async () => {
-    const served = await db.prompts.where('servedOn').equals(day).filter((p) => p.status !== 'queued').first();
-    if (served) return served;
-    const next = await db.prompts.orderBy('order').filter((p) => p.status === 'queued').first();
-    if (!next) return null;
-    await db.prompts.update(next.id, { status: 'served', servedOn: day });
-    return { ...next, status: 'served', servedOn: day };
+    const p = await promptForDay(db, day);
+    if (!p) return null;
+    if (p.status !== 'queued') return p;
+    await db.prompts.update(p.id, { status: 'served', servedOn: day });
+    return { ...p, status: 'served', servedOn: day };
   });
 }
 
@@ -110,14 +113,9 @@ export function fallbackPrompt(d = new Date()): string {
   return STARTER_PROMPTS[day % STARTER_PROMPTS.length]!;
 }
 
-/** PRM-6: one tap, no penalty. The prompt goes to the back of the queue and the next one is served. */
+/** PRM-6: one tap, no penalty. The prompt moves to the end of the plan and tomorrow's is served today. */
 export async function skipPrompt(db: JournalDB, id: string, d = new Date()): Promise<Prompt | null> {
-  await db.transaction('rw', db.prompts, async () => {
-    const p = await db.prompts.get(id);
-    if (!p) return;
-    const last = await db.prompts.orderBy('order').last();
-    await db.prompts.update(id, { status: 'queued', servedOn: null, skipCount: p.skipCount + 1, order: (last?.order ?? 0) + 1 });
-  });
+  await skipDay(db, id, localDay(d));
   return todaysPrompt(db, d);
 }
 

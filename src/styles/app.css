@@ -513,6 +513,7 @@ p {
 }
 .cal-detail {
   margin-bottom: var(--s4);
+}
 /* Map (MAP-1..5). Node colours are muted so the map stays calm. */
 :root {
   --node-theme: #8fa3c4;

@@ -125,8 +125,9 @@ export async function ratePrompt(db: JournalDB, id: string, rating: 1 | -1 | nul
   await db.prompts.update(id, patch);
 }
 
+/** Marks a prompt answered the first time something is written for it; later saves keep the first time. */
 export async function markAnswered(db: JournalDB, id: string, now = Date.now()): Promise<void> {
-  await db.prompts.update(id, { status: 'answered', answeredAt: now });
+  await db.prompts.where('id').equals(id).filter((p) => p.status !== 'answered').modify({ status: 'answered', answeredAt: now });
 }
 
 export async function recordSession(

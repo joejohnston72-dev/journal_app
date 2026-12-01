@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { createEntry, displayTitle, moveToBin, resolveConflict, restoreFromBin, saveEntry } from '../db/entries';
 import { bufferDraft, clearDraft } from '../db/draftBuffer';
+import { markAnswered } from '../prompts/library';
 import { newId } from '../lib/id';
 import { useSyncState } from '../sync/controller';
 import { NEW_SESSION_GAP_MS, joinSessions, sessionLabel, splitSessions } from '../lib/sessions';
@@ -17,13 +18,17 @@ interface Props {
   promptId?: string;
   /** Quick capture into today's entry: caret goes to the end, and a new session starts if the day was left a while ago. */
   capture?: boolean;
-  /** Called with the entry id when an entry exists (so a session can be rated). */
-  onClose: (savedEntryId?: string) => void;
+  /** Called with the entry id when an entry exists, and whether anything was written this time (so a session can be rated). */
+  onClose: (savedEntryId?: string, wrote?: boolean) => void;
 }
 
 export function EntryEditor({ entryId, prompt, promptId, capture, onClose }: Props) {
   const [id] = useState(() => entryId ?? newId());
   const entry = useLiveQuery(() => db.entries.get(id), [id]);
+  // PRM-7: an entry opened from the Journal or Calendar still shows the prompt it answered.
+  const linkedPrompt = useLiveQuery(async () => (!prompt && entry?.promptId ? (await db.prompts.get(entry.promptId))?.text : undefined), [prompt, entry?.promptId]);
+  const shownPrompt = prompt ?? linkedPrompt;
+  const wrote = useRef(false);
   const sync = useSyncState();
 
   const [text, setText] = useState<string | null>(entryId ? null : '');
@@ -64,15 +69,18 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose }: Pro
           await createEntry(db, { id, body, promptId: promptId ?? null });
           exists.current = true;
         } else {
-          await saveEntry(db, id, { body });
+          await saveEntry(db, id, { body, promptId: promptId ?? null });
         }
+        // The prompt counts as answered as soon as there is writing for it, even if the app is closed without "Done".
+        if (promptId && !wrote.current) await markAnswered(db, promptId);
+        wrote.current = true;
         lastSaved.current = body;
         if (latest.current === body) clearDraft(localStorage, id);
       })
       .catch((e: unknown) => console.error('Save failed; text kept in crash buffer', e))
       .finally(() => setSaving(false));
     return queue.current;
-  }, [id]);
+  }, [id, promptId]);
 
   const onChange = (v: string) => {
     setText(v);
@@ -107,7 +115,7 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose }: Pro
 
   const close = async () => {
     await flush();
-    onClose(exists.current ? id : undefined);
+    onClose(exists.current ? id : undefined, wrote.current);
   };
 
   const status = (() => {
@@ -154,7 +162,7 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose }: Pro
         <div className="editor-inner">
           {entry?.conflict && <ConflictNotice entryId={id} theirs={entry.conflict.theirRevisionId} mine={text ?? ''} />}
           {entry?.deletedAt && <p className="notice small">This entry is in the bin. Nothing in the bin is ever emptied automatically.</p>}
-          {prompt && <p className="editor-prompt">{prompt}</p>}
+          {shownPrompt && <p className="editor-prompt">{shownPrompt}</p>}
           {sessions.map((s, i) => {
             const last = i === sessions.length - 1;
             return (

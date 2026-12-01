@@ -7,6 +7,7 @@ import { EntryEditor } from './ui/EntryEditor';
 import { Reflect } from './ui/Reflect';
 import { db } from './db/schema';
 import { findTodaysEntry } from './db/entries';
+import { todaysPrompt } from './prompts/library';
 
 type Tab = 'today' | 'journal' | 'map' | 'settings';
 const TABS: { id: Tab; label: string }[] = [
@@ -35,16 +36,22 @@ export function App() {
 
   const [reflecting, setReflecting] = useState<{ entryId: string; promptId?: string } | null>(null);
   const open = (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean }) => setEditing({ ...opts, key: Date.now() });
-  const closeEditor = (savedEntryId?: string) => {
-    // Only sessions started from today's prompt get the close step.
-    if (savedEntryId && editing?.prompt) setReflecting({ entryId: savedEntryId, promptId: editing.promptId });
+  const closeEditor = (savedEntryId?: string, wrote?: boolean) => {
+    // Only sessions started from today's prompt, where something was written, get the close step.
+    if (savedEntryId && wrote && editing?.prompt) setReflecting({ entryId: savedEntryId, promptId: editing.promptId });
     setEditing(null);
+  };
+
+  // Today's page with today's prompt, from anywhere (Calendar uses it).
+  const writeToday = async () => {
+    const [p, e] = await Promise.all([todaysPrompt(db), findTodaysEntry(db)]);
+    open({ entryId: e?.id, prompt: p?.text, promptId: p?.id, capture: true });
   };
 
   return (
     <div className="app">
-      {tab === 'today' && <Today onWrite={open} />}
-      {tab === 'journal' && <Journal onOpen={(entryId) => open({ entryId })} />}
+      {tab === 'today' && <Today onWrite={open} onUpdateMap={() => setTab('map')} />}
+      {tab === 'journal' && <Journal onOpen={(entryId) => open({ entryId })} onWriteToday={() => void writeToday()} />}
       {tab === 'map' && <MapScreen onOpenEntry={(entryId) => open({ entryId })} />}
       {tab === 'settings' && <Settings />}
 

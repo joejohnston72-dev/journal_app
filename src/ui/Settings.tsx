@@ -238,7 +238,11 @@ function PromptsSection() {
         <p>
           {counts ? `${counts.queued} prompts waiting, ${counts.total} in your library.` : ''} Nothing is ever removed from the library.
         </p>
-        <p className="muted small">To get fresh prompts: copy your feedback, paste it into Claude, then paste Claude’s new prompts below.</p>
+        <p className="muted small">
+          New prompts usually come from updating your map (Map tab): Claude reads your entries and plans prompts that follow your threads. Use
+          this when you only want a fresh batch of prompts, or to add your own: copy your feedback, paste it into Claude, then paste the new
+          prompts below. They go onto the calendar after the ones already planned.
+        </p>
         <div className="row">
           <button
             className="btn"

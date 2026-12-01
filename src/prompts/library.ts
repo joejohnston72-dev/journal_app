@@ -146,14 +146,14 @@ export async function queuedCount(db: JournalDB): Promise<number> {
 
 /**
  * Everything the prompt generator needs to write the next batch (see
- * prompts/generator/). Private entries are left out; entry text is trimmed.
+ * prompts/generator/). Private entries are included (Joe's choice); entry text is trimmed.
  */
 export async function exportFeedback(db: JournalDB, opts: { entries?: number; chars?: number } = {}) {
   const { entries: nEntries = 14, chars = 1200 } = opts;
   const prompts = await db.prompts.orderBy('order').toArray();
   const sessions = await db.sessions.orderBy('date').reverse().limit(60).toArray();
   const entries = (await db.entries.orderBy('originalDate').reverse().limit(nEntries * 3).toArray())
-    .filter((e) => !e.deletedAt && !e.isPrivate && e.body.trim())
+    .filter((e) => !e.deletedAt && e.body.trim())
     .slice(0, nEntries);
   const byId = new Map(prompts.map((p) => [p.id, p]));
   return {

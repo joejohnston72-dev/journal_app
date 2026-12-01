@@ -59,7 +59,7 @@ describe('prompt library (PRM-1/3/4/6)', () => {
     expect(after.skipCount).toBe(1);
   });
 
-  it('ratings, notes and sessions are kept and exported for the generator; private entries are not', async () => {
+  it('ratings, notes and sessions are kept and exported for the generator, private entries included', async () => {
     const db = freshDb();
     await importPrompts(db, [{ text: 'A?' }], 'reminders', null, day1.getTime());
     const a = (await todaysPrompt(db, day1))!;
@@ -71,7 +71,7 @@ describe('prompt library (PRM-1/3/4/6)', () => {
     const fb = await exportFeedback(db);
     expect(fb.prompts[0]).toMatchObject({ text: 'A?', rating: 1, feedback: 'more like this', status: 'answered' });
     expect(fb.sessions[0]).toMatchObject({ rating: 4, note: 'flowed', prompt: 'A?' });
-    expect(fb.recentEntries.map((e) => e.text)).toEqual(['Public thought']);
+    expect(fb.recentEntries.map((e) => e.text).sort()).toEqual(['Public thought', 'Secret']);
   });
 
   it('backups include prompts and sessions, and restore only adds', async () => {

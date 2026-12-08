@@ -64,7 +64,7 @@ textarea {
 @supports not (view-transition-name: none) {
   .screen,
   .editor {
-    animation: fade-in var(--dur) var(--ease);
+    animation: fade-in var(--dur-fade) var(--ease);
   }
 }
 
@@ -450,7 +450,56 @@ p {
   cursor: pointer;
 }
 
-/* Today (Showcase 1, screen 1): the letter, then the still pool */
+/* Today (Showcase 1, screen 1): the letter, then the still pool. Fits one screen, no scrolling. */
+.screen.today {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: calc(100dvh - env(safe-area-inset-top));
+  overflow: hidden;
+  padding-top: var(--s3);
+}
+.today .letter {
+  margin-top: var(--s4);
+}
+.today .letter-text {
+  font-size: clamp(1.25rem, 2.6vh, var(--text-xl));
+}
+.today .today-begin {
+  flex: 1;
+  justify-content: center;
+  margin: var(--s3) 0;
+  min-height: 0;
+}
+.today .hold {
+  width: min(232px, 28vh);
+  height: min(232px, 28vh);
+}
+.today .dot-arc {
+  margin-bottom: var(--s2);
+}
+.today .dot-arc svg {
+  max-height: 9vh;
+  width: auto;
+}
+.today .not-today {
+  margin: 0 auto var(--s2);
+}
+.today-nudge {
+  appearance: none;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  text-align: center;
+  padding: var(--s2) var(--s3);
+  cursor: pointer;
+}
+.today-nudge-go {
+  color: var(--accent);
+  white-space: nowrap;
+}
 .letter {
   margin: var(--s6) 0 0;
   font-family: var(--font-write);
@@ -870,7 +919,7 @@ p {
 /*
  * UX-2: moving between screens (View Transitions, Safari 18+).
  * Calm: 400 ms ease-in-out, a short 24 px drift with a crossfade, nothing bounces.
- * Reduce Motion: motion.ts skips the transition, so changes are instant.
+ * Reduce Motion: motion.ts asks for 'fade', a plain cross-fade with no movement.
  */
 .dock {
   view-transition-name: dock;
@@ -881,7 +930,7 @@ p {
 ::view-transition-group(*),
 ::view-transition-old(*),
 ::view-transition-new(*) {
-  animation-duration: var(--dur);
+  animation-duration: var(--dur-fade);
   animation-timing-function: var(--ease);
 }
 html[data-nav='forward']::view-transition-old(root) {
@@ -1036,29 +1085,50 @@ html[data-nav='down']::view-transition-old(sheet) {
   align-items: center;
   gap: var(--s2);
 }
-/* "20 min ▾" sits inside the circle, under the label (Showcase 1, screen 1). */
-.length-pick {
+/* "20 min" sits inside the circle, under the label (Showcase 1, screen 1). Display only. */
+.length-in-circle {
   position: absolute;
   left: 50%;
   top: 62%;
   transform: translateX(-50%);
-}
-.length-pick select {
-  appearance: none;
-  -webkit-appearance: none;
-  border: none;
-  background: none;
   color: var(--accent-ink);
   opacity: 0.8;
   font-size: var(--text-sm);
-  padding: var(--s2) var(--s3);
-  min-height: 44px;
-  text-align: center;
-  text-align-last: center;
-  cursor: pointer;
+  pointer-events: none;
 }
-.hold:has(.length-pick) .hold-button {
+.hold:has(.length-in-circle) .hold-button {
   padding-bottom: 14%;
+}
+/* The length chips under the circle: one tap, no dropdown. */
+.length-chips {
+  display: flex;
+  gap: var(--s1);
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.length-chips button {
+  appearance: none;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  min-width: 56px;
+  min-height: 40px;
+  padding: 0 var(--s3);
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.length-chips button[aria-checked='true'] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.length-unit {
+  font-size: 0.85em;
+  opacity: 0.8;
 }
 .hold-small {
   width: 160px;

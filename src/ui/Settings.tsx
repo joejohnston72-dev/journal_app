@@ -7,6 +7,7 @@ import { timeAgo } from '../lib/format';
 import { chooseTheme, getTheme, THEME_NAMES, type Theme } from '../lib/theme';
 import { exportFeedback, importPrompts, parsePromptText } from '../prompts/library';
 import { GENERATOR_INSTRUCTIONS } from '../prompts/generator';
+import { motionStatus } from './motion';
 
 export function Settings() {
   return (
@@ -218,6 +219,7 @@ function StorageSection() {
           {standalone ? 'Running from the Home Screen.' : 'Running in the browser. Add to Home Screen for offline use and reminders.'}{' '}
           {persisted ? 'Storage is marked persistent.' : 'iPhone may clear browser storage after weeks unused; the server copy is the one that counts.'}
         </p>
+        <p>{motionStatus()}</p>
         <p className="muted">Version {__APP_VERSION__}</p>
       </div>
     </>

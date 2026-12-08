@@ -5,7 +5,7 @@ import { longDate } from '../lib/format';
 import { getStreak } from '../progress/streaks';
 import { DotArc } from './DotArc';
 import { HoldToBegin, type IrisOrigin } from './HoldToBegin';
-import { isLength, LENGTHS, savedLength, saveLength, type Length } from '../session/plan';
+import { LENGTHS, savedLength, saveLength, type Length } from '../session/plan';
 import { loopStatus, type LoopStatus } from '../insights/due';
 import { Icon } from './icons';
 import { fallbackPrompt, localDay, ratePrompt, skipPrompt, todaysPrompt } from '../prompts/library';
@@ -54,26 +54,11 @@ export function Today({ onUpdateMap, onSettings, onBegin }: Props) {
       </section>
       <div className="today-begin">
         <HoldToBegin label="Hold to begin" onBegin={(iris) => onBegin({ iris, length })}>
-        <label className="length-pick">
-          <span className="visually-hidden">How long have you got?</span>
-          <select
-            value={length}
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              if (isLength(n)) {
-                setLength(n);
-                saveLength(n);
-              }
-            }}
-          >
-            {LENGTHS.map((n) => (
-              <option key={n} value={n}>
-                {n} min ▾
-              </option>
-            ))}
-          </select>
-        </label>
+          <span className="length-in-circle" aria-hidden="true">
+            {length} min
+          </span>
         </HoldToBegin>
+        <LengthChips value={length} onChange={(n) => (setLength(n), saveLength(n))} />
       </div>
       {streak && <DotArc streak={streak} />}
       {served && served.status !== 'answered' && (
@@ -86,23 +71,33 @@ export function Today({ onUpdateMap, onSettings, onBegin }: Props) {
   );
 }
 
+/**
+ * "How long have you got?" Four tappable chips under the circle. No dropdown:
+ * one tap, nothing pops up, and it never starts the hold by accident.
+ */
+export function LengthChips({ value, onChange }: { value: Length; onChange: (n: Length) => void }) {
+  return (
+    <div className="length-chips" role="radiogroup" aria-label="How long have you got?">
+      {LENGTHS.map((n) => (
+        <button key={n} type="button" role="radio" aria-checked={n === value} onClick={() => onChange(n)}>
+          {n}
+          <span className="length-unit"> min</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** LOOP-1: a quiet nudge to run the map update, which also plans the next prompts. Never a badge. */
 function LoopNudge({ loop, onOpen }: { loop: LoopStatus; onOpen: () => void }) {
   const until = loop.plannedUntil
     ? new Date(loop.plannedUntil + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })
     : null;
   return (
-    <section className="card" aria-label="Update your map">
-      <p className="eyebrow">When you have a few minutes</p>
-      <p className="small">
-        {loop.waiting} {loop.waiting === 1 ? 'entry' : 'entries'} since your map last updated.{' '}
-        {until ? `Prompts are planned until ${until}.` : 'There are no prompts planned yet.'} Updating your map with Claude also plans your next
-        prompts.
-      </p>
-      <button className="btn small" onClick={onOpen}>
-        Update your map
-      </button>
-    </section>
+    <button className="today-nudge" onClick={onOpen}>
+      {loop.waiting} {loop.waiting === 1 ? 'entry' : 'entries'} since your map last updated
+      {until ? ` · prompts planned until ${until}` : ' · no prompts planned yet'}. <span className="today-nudge-go">Update with Claude</span>
+    </button>
   );
 }
 

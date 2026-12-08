@@ -3,8 +3,9 @@ import { flushSync } from 'react-dom';
 /**
  * UX-2: calm, fluid movement between screens. Uses the browser's View
  * Transitions (Safari 18 and later): the old screen eases out as the new one
- * eases in, 400 ms, nothing bounces. With Reduce Motion, or on an older
- * browser, the change happens straight away, as before.
+ * eases in, 400 ms, nothing bounces. With Reduce Motion on, screens still
+ * cross-fade (no sliding), the way iOS itself does it. An older browser
+ * gets a plain fade-in from CSS.
  */
 export type Direction = 'forward' | 'back' | 'up' | 'down' | 'fade';
 
@@ -19,8 +20,18 @@ export function tabDirection<T>(order: readonly T[], from: T, to: T): Direction 
 type DocWithVT = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
 
 export function canAnimate(doc: Document | undefined = globalThis.document): boolean {
-  if (!doc || typeof (doc as DocWithVT).startViewTransition !== 'function') return false;
-  return !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  return !!doc && typeof (doc as DocWithVT).startViewTransition === 'function';
+}
+
+export function reducedMotion(): boolean {
+  return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Plain-English motion status for Settings, so a missing animation can be explained. */
+export function motionStatus(doc: Document | undefined = globalThis.document): string {
+  if (!canAnimate(doc)) return 'This iPhone’s Safari can’t do smooth screen changes (needs iOS 18 or later), so screens fade in instead.';
+  if (reducedMotion()) return 'Reduce Motion is on in iPhone Settings, so screens cross-fade instead of sliding.';
+  return 'Smooth screen changes are on.';
 }
 
 export function withTransition(update: () => void, direction: Direction = 'fade', doc: Document | undefined = globalThis.document): void {
@@ -28,6 +39,7 @@ export function withTransition(update: () => void, direction: Direction = 'fade'
     update();
     return;
   }
+  if (reducedMotion()) direction = 'fade';
   const root = doc.documentElement;
   root.dataset.nav = direction;
   const t = (doc as DocWithVT).startViewTransition!(() => flushSync(update));

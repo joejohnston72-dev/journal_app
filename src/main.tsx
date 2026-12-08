@@ -7,6 +7,7 @@ import { backupBeforeUpgrade } from './db/preUpgrade';
 import { importFromHash } from './prompts/linkImport';
 import { startSync } from './sync/controller';
 import { applyTheme } from './lib/theme';
+import { keepUpToDate } from './lib/update';
 import './styles/app.css';
 
 async function boot() {
@@ -32,7 +33,7 @@ async function boot() {
   startSync();
 
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
-    void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
+    keepUpToDate(`${import.meta.env.BASE_URL}sw.js`, { sw: navigator.serviceWorker, doc: document, reload: () => location.reload(), now: Date.now });
   }
 
   createRoot(document.getElementById('root')!).render(

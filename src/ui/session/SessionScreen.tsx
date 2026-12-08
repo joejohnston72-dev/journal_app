@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
+import { Icon } from '../icons';
 import { findTodaysEntry } from '../../db/entries';
 import { skipPrompt } from '../../prompts/library';
 import { lighterPrompt } from '../../prompts/starter';
@@ -83,7 +85,7 @@ export function SessionScreen({ sessionId, length, prompt: first, onExit }: Prop
             promptId={prompt.id ?? undefined}
             capture
             onClose={(id, wrote) => void doneWriting(id, wrote)}
-            top={<StageBar stage="write" progress={p} detail={label} onLeave={onExit} />}
+            top={<StageBar stage="write" progress={p} detail={label} status={<BackupMark entryId={entryId} />} onLeave={onExit} />}
           />
         )}
       />
@@ -170,4 +172,16 @@ function WriteStage({ minutes, render }: { minutes: number; render: (progress: n
   const now = useNow(1000);
   const mins = Math.floor((now - startedAt) / 60_000);
   return <>{render(Math.min(1, (now - startedAt) / (minutes * 60_000)), `Write · ${Math.min(mins, minutes)} of ${minutes} min`)}</>;
+}
+
+/** "Not backed up" is the cloud with a slash (UX-4); a plain cloud once the server has it. */
+function BackupMark({ entryId }: { entryId?: string }) {
+  const entry = useLiveQuery(() => (entryId ? db.entries.get(entryId) : undefined), [entryId]);
+  const backedUp = entry ? !entry.dirty : false;
+  return (
+    <span className="backup-mark" title={backedUp ? 'Backed up' : 'Not backed up yet'}>
+      <Icon name={backedUp ? 'cloud' : 'cloud-off'} size={16} />
+      <span className="visually-hidden">{backedUp ? 'Backed up' : 'Not backed up yet'}</span>
+    </span>
+  );
 }

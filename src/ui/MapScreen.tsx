@@ -515,7 +515,7 @@ function AddNode() {
   const [label, setLabel] = useState('');
   if (!open)
     return (
-      <button className="btn btn-quiet small" onClick={() => setOpen(true)}>
+      <button className="btn small" onClick={() => setOpen(true)}>
         Add something yourself
       </button>
     );

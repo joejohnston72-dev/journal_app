@@ -53,7 +53,7 @@ export function Today({ onUpdateMap, onSettings, onBegin }: Props) {
         {served?.why && <p className="letter-why">— {served.why}</p>}
       </section>
       <div className="today-begin">
-        <HoldToBegin label="Hold to begin" onBegin={(iris) => onBegin({ iris, length })} />
+        <HoldToBegin label="Hold to begin" onBegin={(iris) => onBegin({ iris, length })}>
         <label className="length-pick">
           <span className="visually-hidden">How long have you got?</span>
           <select
@@ -68,11 +68,12 @@ export function Today({ onUpdateMap, onSettings, onBegin }: Props) {
           >
             {LENGTHS.map((n) => (
               <option key={n} value={n}>
-                {n} min
+                {n} min ▾
               </option>
             ))}
           </select>
         </label>
+        </HoldToBegin>
       </div>
       {streak && <DotArc streak={streak} />}
       {served && served.status !== 'answered' && (
@@ -98,7 +99,7 @@ function LoopNudge({ loop, onOpen }: { loop: LoopStatus; onOpen: () => void }) {
         {until ? `Prompts are planned until ${until}.` : 'There are no prompts planned yet.'} Updating your map with Claude also plans your next
         prompts.
       </p>
-      <button className="btn btn-quiet small" onClick={onOpen}>
+      <button className="btn small" onClick={onOpen}>
         Update your map
       </button>
     </section>

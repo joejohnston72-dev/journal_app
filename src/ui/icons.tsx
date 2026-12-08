@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from 'react';
 
-export type IconName = 'today' | 'journal' | 'map' | 'plus' | 'settings' | 'close';
+export type IconName = 'today' | 'journal' | 'map' | 'plus' | 'settings' | 'close' | 'cloud' | 'cloud-off';
 
 const PATHS: Record<IconName, ReactNode> = {
   today: <path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 6v2M5.6 9.6 7 11M18.4 9.6 17 11" />,
@@ -20,6 +20,8 @@ const PATHS: Record<IconName, ReactNode> = {
   ),
   plus: <path d="M12 5v14M5 12h14" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  cloud: <path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z" />,
+  'cloud-off': <path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9zM4 4l16 16" />,
   settings: (
     <>
       <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />

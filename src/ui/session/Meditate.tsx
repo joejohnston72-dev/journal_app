@@ -67,6 +67,7 @@ export function Meditate({ minutes, onProgress, onDone }: { minutes: number; onP
           {sit.state === 'paused' ? 'Paused · tap to go on' : `of ${minutes}${sit.intervalMs ? ` · bell every ${sit.intervalMs / 60_000}` : ''}`}
         </span>
       </button>
+      {sitting && <p className="sit-hint">{sit.state === 'paused' ? 'Paused' : 'Tap the circle to pause'}</p>}
       <div className="stage-foot">
         {sit.state === 'idle' && (
           <button className="btn btn-primary btn-block" onClick={begin}>

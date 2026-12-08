@@ -37,7 +37,7 @@ export function Arrive({ minutes, onProgress, onReady }: { minutes: number; onPr
         <p className="breath-word">{breath.phase === 'in' ? 'Breathe in' : 'Breathe out'}</p>
         <p className="muted small">4 · 6</p>
       </div>
-      <p className="muted small center">{left > 0 ? `Brewing · ${clock(left)} left` : 'Your coffee is ready'}</p>
+      <p className="muted small center">{left > 0 ? `Brew · ${clock(left)} left` : 'Your brew is ready'}</p>
       {intention && (
         <section className="card quiet-card">
           <p className="eyebrow-caps">Yesterday you set out to</p>

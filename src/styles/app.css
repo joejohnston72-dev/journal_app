@@ -111,12 +111,23 @@ p {
   font-size: var(--text-sm);
 }
 
+/* A secondary soft-block action, smaller than the primary (UX-4). */
+.btn.small:not(.btn-quiet) {
+  padding: var(--s2) var(--s4);
+}
+
 /* Prompt card */
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   padding: var(--s5);
+  margin: 0 0 var(--s5);
+}
+/* No dead space at the foot of a card. */
+.card > :last-child,
+.card > :last-child > :last-child {
+  margin-bottom: 0;
 }
 
 .prompt-text {
@@ -473,7 +484,7 @@ p {
 
 /* PROG-1: the dot arc. No flames, no numbers shouting. */
 .dot-arc {
-  margin: 0 auto;
+  margin: 0 auto var(--s6);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -957,10 +968,13 @@ html[data-nav='down']::view-transition-old(sheet) {
   font-size: var(--text-sm);
   color: var(--muted);
 }
+.stage-actions {
+  display: flex;
+  align-items: center;
+  margin-right: calc(-1 * var(--s3));
+}
 .stage-leave {
   background: none;
-  width: 44px;
-  margin-left: calc(-1 * var(--s3));
 }
 .stage {
   flex: 1;
@@ -1022,15 +1036,29 @@ html[data-nav='down']::view-transition-old(sheet) {
   align-items: center;
   gap: var(--s2);
 }
+/* "20 min ▾" sits inside the circle, under the label (Showcase 1, screen 1). */
+.length-pick {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  transform: translateX(-50%);
+}
 .length-pick select {
   appearance: none;
+  -webkit-appearance: none;
   border: none;
   background: none;
-  color: var(--text-soft);
+  color: var(--accent-ink);
+  opacity: 0.8;
   font-size: var(--text-sm);
   padding: var(--s2) var(--s3);
   min-height: 44px;
   text-align: center;
+  text-align-last: center;
+  cursor: pointer;
+}
+.hold:has(.length-pick) .hold-button {
+  padding-bottom: 14%;
 }
 .hold-small {
   width: 160px;
@@ -1162,4 +1190,84 @@ html[data-nav='down']::view-transition-old(sheet) {
 .serif-field {
   font-family: var(--font-write);
   font-size: var(--text-lg);
+}
+
+/* Write in a session (Showcase 1, screen 5) */
+.write-top {
+  background: var(--surface);
+  border-radius: 0 0 28px 28px;
+  padding-bottom: var(--s4);
+}
+.write-top .stage-head {
+  padding-bottom: 0;
+}
+.write-top-prompt {
+  max-width: var(--measure);
+  margin: var(--s2) auto 0;
+  padding: 0 var(--s4);
+  font-family: var(--font-write);
+  font-style: italic;
+  color: var(--text-soft);
+}
+.backup-mark {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--s2);
+  color: var(--muted);
+}
+.write-dock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + var(--s5));
+  transform: translateX(-50%);
+  padding: 6px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.write-dock .btn {
+  border-radius: 16px;
+  padding-inline: var(--s5);
+}
+.editor:has(.write-dock) .editor-inner {
+  padding-bottom: 120px;
+}
+
+/* Session buttons and chips (Showcase 1): 56 px blocks, 20 px corners; chips are outlined */
+.session .btn-block {
+  border-radius: 20px;
+  border: none;
+}
+.session .btn-block:not(.btn-primary) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.btn-trio .btn {
+  min-height: 46px;
+  border-radius: 16px;
+  border: none;
+}
+.close .row .btn,
+.stage [role='radiogroup'] .btn {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--text-soft);
+}
+.close .row .btn[aria-checked='true'],
+.stage [role='radiogroup'] .btn[aria-checked='true'] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.quiet-card {
+  border: none;
+  border-radius: 22px;
+}
+.sit-hint {
+  margin: var(--s4) 0 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  text-align: center;
+}
+.stage [role='radiogroup'] {
+  margin-bottom: var(--s4);
 }

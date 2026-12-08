@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
 import { Icon } from '../icons';
 import { STAGE_LABEL, stageBar, type Stage } from '../../session/plan';
 
 /** RIT-1: First Light's stage bar. Six thin segments; the current one fills as it goes. */
-export function StageBar({ stage, progress, detail, onLeave, onSkip }: { stage: Stage; progress: number; detail?: string; onLeave: () => void; onSkip?: () => void }) {
+export function StageBar({ stage, progress, detail, status, onLeave, onSkip }: { stage: Stage; progress: number; detail?: string; status?: ReactNode; onLeave: () => void; onSkip?: () => void }) {
   const segs = stageBar(stage, progress);
   return (
     <div className="stage-head">
@@ -14,17 +15,18 @@ export function StageBar({ stage, progress, detail, onLeave, onSkip }: { stage: 
         ))}
       </div>
       <div className="stage-row">
-        <button className="icon-btn stage-leave" onClick={onLeave} aria-label="Leave session">
-          <Icon name="close" size={18} />
-        </button>
         <span className="stage-name">{detail ?? STAGE_LABEL[stage]}</span>
-        {onSkip ? (
-          <button className="btn btn-quiet small" onClick={onSkip}>
-            Skip
+        <span className="stage-actions">
+          {status}
+          {onSkip && (
+            <button className="btn btn-quiet small" onClick={onSkip}>
+              Skip
+            </button>
+          )}
+          <button className="icon-btn stage-leave" onClick={onLeave} aria-label="Leave session">
+            <Icon name="close" size={18} />
           </button>
-        ) : (
-          <span />
-        )}
+        </span>
       </div>
     </div>
   );

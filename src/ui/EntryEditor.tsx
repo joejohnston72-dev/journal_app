@@ -130,7 +130,16 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top }
 
   return (
     <div className="editor" role="dialog" aria-label={entry ? displayTitle(entry) : 'New entry'}>
-      {top}
+      {top ? (
+        // RIT-1 Write (Showcase 1, screen 5): the prompt floats above in its own layer; you write below.
+        <div className="write-top">
+          {top}
+          {shownPrompt && <p className="write-top-prompt">{shownPrompt}</p>}
+          <span className="visually-hidden" aria-live="polite">
+            {status}
+          </span>
+        </div>
+      ) : (
       <div className="editor-bar">
         <button className="btn btn-quiet" onClick={close}>
           Done
@@ -161,11 +170,12 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top }
         )}
         </span>
       </div>
+      )}
       <div className="editor-scroll">
         <div className="editor-inner">
           {entry?.conflict && <ConflictNotice entryId={id} theirs={entry.conflict.theirRevisionId} mine={text ?? ''} />}
           {entry?.deletedAt && <p className="notice small">This entry is in the bin. Nothing in the bin is ever emptied automatically.</p>}
-          {shownPrompt && <p className="editor-prompt">{shownPrompt}</p>}
+          {shownPrompt && !top && <p className="editor-prompt">{shownPrompt}</p>}
           {sessions.map((s, i) => {
             const last = i === sessions.length - 1;
             return (
@@ -191,6 +201,13 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top }
           })}
         </div>
       </div>
+      {top && (
+        <div className="write-dock">
+          <button className="btn btn-primary" onClick={close}>
+            Done
+          </button>
+        </div>
+      )}
     </div>
   );
 }

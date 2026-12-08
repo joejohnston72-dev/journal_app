@@ -878,6 +878,11 @@ p {
   stroke-dashoffset: 0;
   transition: stroke-dashoffset var(--dur-hold) linear;
 }
+/* Complete: the ring stays a full circle while the iris opens from its inner edge. */
+.hold[data-done] .hold-fill {
+  stroke-dashoffset: 0;
+  transition: none;
+}
 .hold-button {
   position: absolute;
   inset: 15.5%;
@@ -898,24 +903,44 @@ p {
   transform: scale(0.97);
 }
 
-/* The iris: the writing page opens from the button, past the screen edges */
+/*
+ * After Hold to begin (owner's spec, 8 Dec 2026): the completed orange circle
+ * grows until its orange fills the screen, then the next page fades in over it.
+ * The circle is scaled with transform (smooth on iPhone), from the ring's size
+ * to past the farthest corner. Nothing is clipped, so no corner is left behind.
+ */
+.flood {
+  position: fixed;
+  z-index: 10;
+  left: calc(var(--iris-x) - var(--iris-from));
+  top: calc(var(--iris-y) - var(--iris-from));
+  width: calc(var(--iris-from) * 2);
+  height: calc(var(--iris-from) * 2);
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: none;
+  transform: scale(var(--iris-scale));
+  animation:
+    flood-grow var(--dur-iris) var(--ease) backwards,
+    fade-out var(--dur) var(--ease) calc(var(--dur-iris) + var(--dur)) forwards;
+}
+@keyframes flood-grow {
+  from {
+    transform: scale(1);
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
 .iris {
   position: fixed;
   inset: 0;
-  z-index: 10;
-  /* Makes the fixed editor inside clip with this layer. */
+  z-index: 11;
+  /* Makes the fixed editor inside sit in this layer. */
   transform: translateZ(0);
-  /* backwards, not both: once open, the clip is gone, so no corner is ever cut off
-     (the iPhone's full screen can be taller than the size measured at the start). */
-  animation: iris-open var(--dur-iris) var(--ease) backwards;
-}
-@keyframes iris-open {
-  from {
-    clip-path: circle(var(--iris-from) at var(--iris-x) var(--iris-y));
-  }
-  to {
-    clip-path: circle(var(--iris-to) at var(--iris-x) var(--iris-y));
-  }
+  animation: fade-in var(--dur) var(--ease) var(--dur-iris) backwards;
 }
 
 /*

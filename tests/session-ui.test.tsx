@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { StageBar } from '../src/ui/session/StageBar';
 import { PromptStage } from '../src/ui/session/PromptStage';
 import { CloseStage, FEELINGS } from '../src/ui/session/CloseStage';
-import { guidedShortcut, mindfulShortcut } from '../src/session/shortcuts';
 import { LIGHTER_PROMPTS, lighterPrompt } from '../src/prompts/starter';
 
 const noop = () => {};
@@ -45,9 +44,4 @@ describe('Session mode screens (RIT-1, RIT-2)', () => {
     expect(lighterPrompt(d, 1)).not.toBe(lighterPrompt(d, 0));
   });
 
-  it('hands off to Shortcuts for Medito and Mindful Minutes', () => {
-    expect(guidedShortcut()).toBe('shortcuts://run-shortcut?name=Daybook%20Medito');
-    expect(mindfulShortcut(15)).toBe('shortcuts://run-shortcut?name=Daybook%20Mindful%20Minutes&input=text&text=15');
-    expect(mindfulShortcut(0)).toMatch(/text=1$/);
-  });
 });

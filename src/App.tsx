@@ -9,8 +9,7 @@ import { db } from './db/schema';
 import { findTodaysEntry } from './db/entries';
 import { fallbackPrompt, todaysPrompt } from './prompts/library';
 import { startMorning } from './session/record';
-import { savedLength, type Length } from './session/plan';
-import { startFromLink } from './session/link';
+import type { Length } from './session/plan';
 import { SessionScreen } from './ui/session/SessionScreen';
 import type { ShownPrompt } from './ui/session/PromptStage';
 import { Icon } from './ui/icons';
@@ -68,11 +67,6 @@ export function App() {
     const row = await startMorning(db, { promptId: p?.id ?? null, length });
     setSession({ id: row.id, length, iris, prompt: { id: p?.id ?? null, text: gentle?.text ?? p?.text ?? fallbackPrompt(), why: gentle ? 'A light one to come back in' : (p?.why ?? null) } });
   };
-  // UX-3: "Start my morning" from a Shortcut or the Action Button opens straight into the session.
-  useEffect(() => {
-    if (startFromLink(globalThis.location, globalThis.history)) void beginSession({ length: savedLength() });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const closeEditor = (savedEntryId?: string, wrote?: boolean) => {
     // Only sessions started from today's prompt, where something was written, get the close step.
     const reflect = Boolean(savedEntryId && wrote && editing?.prompt);

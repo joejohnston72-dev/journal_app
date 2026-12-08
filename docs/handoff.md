@@ -46,7 +46,7 @@ All decisions come from the owner's comments on the canvas and from chat.
 | Progress | A separate view, not on the Close screen |
 | Journal list | Margins-style index from Showcase 2: dates in the margin, echoes as margin notes, On this day at the foot |
 | New ideas | Keep all ten from the framework page. The Lock Screen prompt waits for the native wrapper |
-| Guided meditation | Hand off to **Medito** |
+| Guided meditation | Dropped 8 Dec: unguided timer only |
 
 ## Code status
 
@@ -86,14 +86,13 @@ Each step is one feature on its own branch, with tests and a plain-English pull 
 - Five stages: Prompt, Write, Reflect, Meditate, Close, with the filling stage bar. The Arrive (brew) stage was removed at Joe's request on 8 Dec; yesterday's intention and On this day now sit under the prompt.
 - "How long have you got?" (the "20 min" choice under Hold to begin).
 - Prompt: letter and context card, with Write, Not today, Swap and Lighter.
-- Meditate: unguided timer with bowl bells. The timer follows the brief's spec: clock-based, screen kept on with Wake Lock, a push notification as backup. Or "Guided in Medito" through a Shortcut, then tap "I sat" on return.
+- Meditate: unguided timer with bowl bells. The timer follows the brief's spec: clock-based, screen kept on with Wake Lock, a push notification as backup.
 - Close: words and minutes, one thing you noticed, how you feel, intention. Hold to close.
 - One sound identity: the bowl strike.
-- Built: all five stages; the plan per length ([src/session/plan.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/plan.ts)); the clock-based timer ([src/session/timer.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/timer.ts)); the bowl made with Web Audio, no sound files ([src/session/bell.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/bell.ts)); Wake Lock; Shortcuts for Medito and Mindful Minutes. The session record lives on the `sessions` table as optional fields (no schema change).
+- Built: all five stages; the plan per length ([src/session/plan.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/plan.ts)); the clock-based timer ([src/session/timer.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/timer.ts)); the bowl made with Web Audio, no sound files ([src/session/bell.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/bell.ts)); Wake Lock. The session record lives on the `sessions` table as optional fields (no schema change).
 - Not yet: the push notification as a backup end bell (needs server Web Push, NOTIF-1); the context card on Prompt and "One thing you noticed" on Close (need the AI, step 6); a settle-in and interval chooser (fixed at 15 s and every 5 min for now).
 
 ### 3. Tests on the owner's iPhone (early in step 2)
-- Can a Shortcut or the Action Button open the installed web app directly?
 - Do Wake Lock and the bells work during a sit? Needs iOS 18.4 or later.
 - Web Push reminder timing.
 
@@ -108,23 +107,23 @@ Each step is one feature on its own branch, with tests and a plain-English pull 
 - The owner decided not to pay for API use (8 Dec 2026). Instead, Map → **Update with Claude**: **Save for Claude** makes one file (`daybook-for-claude-<date>.md`) with the ready-made prompt ([src/insights/analyst.ts](../src/insights/analyst.ts), v2) and the data; he drops it into Claude; Claude replies with `daybook-reply.json` or the same JSON as text; **Load Claude's reply file** (or paste) brings it back. Code: [src/insights/exchange.ts](../src/insights/exchange.ts), [src/insights/loop.ts](../src/insights/loop.ts).
 - The reply is what the app runs on until the next round trip: each prompt lands on the day Claude planned (from `freeDays`, never a past or taken day), each carries a question back shown on Reflect, and map changes wait for approval. Every quote is checked word for word.
 - Analyst v3 (8 Dec): echoes (ECHO-2) with a verified quote and https sources, shown on Map with Explore (opens claude.ai with a ready question), Mine (logged as your idea) and Dismiss. Close shows "One thing you noticed": the newest pattern from the last update, with your words.
-- Settings regrouped (8 Dec): Your morning, Keeping your writing safe, Prompts, This phone; each item has one plain line on what it does.
+- Settings regrouped (8 Dec): You, Keeping your writing safe, Prompts, This phone; each item has one plain line on what it does.
 
 ### 7. The remaining new ideas (NOTIF, RIT, UX-3). Built 8 Dec
 - Yesterday's thread (a line from yesterday's page, with yesterday's intention, under the prompt), Intention for the day (on Today until 6 pm), Gentle return (after 3+ days away: "Welcome back", a light prompt, 10 min preselected, no counts), Paper-first mornings ("On paper today": Write becomes a quiet timer; it counts as a written morning; no scan, as Scan was dropped).
-- Start my morning: `?begin` opens straight into the session; the Shortcut steps are in [how-to-use](how-to-use.md).
+- Dropped 8 Dec: Start my morning, all Shortcuts (Action Button, Medito, Mindful Minutes) and Apple Health.
 - Morning reminder (NOTIF-1): built with no new packages. Table and RLS in [20261208000000_push_reminders.sql](../supabase/migrations/20261208000000_push_reminders.sql), sender in [supabase/functions/send-reminders](../supabase/functions/send-reminders) (Web Push with WebCrypto), Settings → Morning reminder. Waits on the owner's one-time setup in [how-to-use](how-to-use.md), part A (Supabase isn't connected on the live site yet) and part B.
 
 ### 8. Later: native wrapper (brief phase P6)
 - Needs a current Mac, and Capacitor, which is a new package to approve.
-- Adds the Lock Screen prompt, widgets, bells with the phone locked, an alarm that sounds on Silent, a Live Activity, Apple Health, vibration, Siri and tinted icons.
+- Adds the Lock Screen prompt, widgets, bells with the phone locked, an alarm that sounds on Silent, a Live Activity, vibration and tinted icons.
 
 ## Documentation still to write
 
-- **Brief, UX-4:** record the decisions above in [docs/brief.md](https://github.com/joejohnston72-dev/journal_app/blob/claude/loving-hopper-k5jlz3/docs/brief.md), which is the source of truth. Mark the answered open decisions there: guided meditation (Medito), streaks (one), brand direction (Stillwater, Daybook, Harbour Dawn).
+- **Brief, UX-4:** record the decisions above in [docs/brief.md](https://github.com/joejohnston72-dev/journal_app/blob/claude/loving-hopper-k5jlz3/docs/brief.md), which is the source of truth. Mark the answered open decisions there: guided meditation (dropped), streaks (one), brand direction (Stillwater, Daybook, Harbour Dawn).
 - **A pull request description for each step**, in plain English, citing requirement IDs.
 - **Prompt files for Reflect and echoes**, with sample inputs and expected outputs (step 6).
-- **How to install and use:** written, [docs/how-to-use.md](https://github.com/joejohnston72-dev/journal_app/blob/main/docs/how-to-use.md). Add the reminder and the Action Button Shortcut when they land.
+- **How to install and use:** written, [docs/how-to-use.md](https://github.com/joejohnston72-dev/journal_app/blob/main/docs/how-to-use.md). The reminder is in it.
 
 ## Open questions for the owner
 

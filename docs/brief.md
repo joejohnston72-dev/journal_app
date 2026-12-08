@@ -28,6 +28,8 @@ Decided 8 Dec 2026 (owner), overriding the rows below where they differ:
 - Voice transcription (CAP-2 audio), Photo (CAP-3) and Scan (CAP-4) are dropped. The
   iPhone keyboard's dictation covers speaking an entry.
 - The session's Arrive (coffee brew) stage is removed; sessions start at the prompt.
+- Shortcuts are dropped: no Start my morning (Action Button, Siri, alarm), no Medito
+  hand-off and no Apple Health (Mindful Minutes) logging. Meditate is the timer only.
 
 Product principles
    1. Never lose a word. Local-first storage, save on every keystroke, revision history, three
@@ -1174,7 +1176,7 @@ Journal App — Product Brief & Build Framework
 Decided (8 Dec 2026)
        Brand direction (UX-4): Stillwater layout, named Daybook, dot-arc app icon, Harbour Dawn
        theme with Linen as its light partner, following the iPhone's light/dark setting.
-       Guided meditation: hand off to Medito.
+       Guided meditation: dropped (8 Dec); Meditate is the unguided timer only.
        Streaks: one ritual streak; a morning counts if you wrote or sat.
        Build order: as in docs/handoff.md, "What's to come".
 

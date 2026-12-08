@@ -1272,9 +1272,6 @@ html[data-nav='down']::view-transition-old(sheet) {
 .meditate {
   align-items: center;
 }
-.meditate .segmented {
-  margin: var(--s4) 0 0;
-}
 /* The circle and its hint sit together in the middle of the space; End the sit stays at the foot. */
 .sit-body {
   flex: 1;

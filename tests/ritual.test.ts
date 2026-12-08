@@ -1,8 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createEntry } from '../src/db/entries';
 import { isGentleReturn, startMorning, todaysIntention, updateMorning, yesterdaysLine } from '../src/session/record';
 import { writtenDays } from '../src/progress/streaks';
-import { startFromLink, startLink } from '../src/session/link';
 import { freshDb } from './helpers';
 
 const S = (...d: string[]) => new Set(d);
@@ -41,11 +40,4 @@ describe('the remaining ritual ideas (RIT, UX-3)', () => {
     expect((await writtenDays(db)).has('2026-12-08')).toBe(true);
   });
 
-  it('Start my morning: ?begin opens the session once, then leaves the address clean', () => {
-    const replaceState = vi.fn();
-    expect(startFromLink({ search: '?begin', pathname: '/journal_app/', hash: '' }, { replaceState })).toBe(true);
-    expect(replaceState).toHaveBeenCalledWith(null, '', '/journal_app/');
-    expect(startFromLink({ search: '', pathname: '/journal_app/', hash: '' }, { replaceState })).toBe(false);
-    expect(startLink('https://joejohnston72-dev.github.io/journal_app/')).toBe('https://joejohnston72-dev.github.io/journal_app/?begin');
-  });
 });

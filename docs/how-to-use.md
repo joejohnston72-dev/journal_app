@@ -21,29 +21,6 @@ After an update, close Daybook fully and open it again. The first launch may sti
 
 A morning counts toward the dot arc if you wrote or sat.
 
-## Two Shortcuts to make once
-
-Daybook can't open other apps or write to Apple Health by itself, so it hands off to two Shortcuts. Make them in the **Shortcuts** app, with these exact names.
-
-**Daybook Medito** (for "Guided in Medito"):
-1. New Shortcut, add the action **Open App**, choose **Medito**.
-2. Name it `Daybook Medito`.
-
-When you come back to Daybook after the sit, tap **I sat** and pick the minutes.
-
-**Daybook Mindful Minutes** (for "Log to Apple Health" after a sit):
-1. New Shortcut. In its settings, turn on **Receive input** (Text).
-2. Add **Get Numbers from Input**.
-3. Add **Adjust Date**: subtract that number of **minutes** from **Current Date**.
-4. Add **Log Health Sample**: Type **Mindful Minutes**, Start Date = the **Adjusted Date**, End Date = **Current Date**.
-5. Name it `Daybook Mindful Minutes`. The first run asks for Health permission.
-
-This is to check on your phone (brief, RIT-2: "to verify in P3"). One working example of the same idea: [iOS meditation shortcut](https://bumbu.github.io/ios-meditation-shortcut).
-
-## Still to come
-
-The morning reminder, the Action Button Shortcut and "One thing you noticed" on Close arrive in later steps (see the [handoff](https://github.com/joejohnston72-dev/journal_app/blob/main/docs/handoff.md)).
-
 ## Updating with Claude (no API, no cost)
 
 1. Open **Map** and tap **Save for Claude**. Choose Claude in the share sheet, or save the file to Files and attach it in a Claude chat.
@@ -56,12 +33,6 @@ The reply plans your next week of prompts onto the calendar, adds a question bac
 ## Smooth screen changes
 
 Settings → This phone says whether they're on. If it says **Reduce Motion is on**, screens cross-fade rather than slide; turn it off in iPhone Settings → Accessibility → Motion → Reduce Motion if you want the slides. If it says Safari can't do them, the iPhone needs iOS 18 or later.
-
-## Start my morning (Action Button or Siri)
-
-Settings → **Start my morning** shows an address ending in `?begin`. In the Shortcuts app, make a Shortcut with one action, **Open URLs**, and paste that address. Assign it to the Action Button (Settings → Action Button → Shortcut), or add it to an alarm automation ("When my alarm is stopped"). It opens Daybook straight into the session.
-
-To check on your iPhone: whether the Shortcut opens the Home Screen app or Safari. If it opens Safari, the session still works there, but your entries live in the Home Screen app.
 
 ## Your account and the morning reminder
 

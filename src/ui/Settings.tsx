@@ -8,7 +8,6 @@ import { chooseTheme, getTheme, THEME_NAMES, type Theme } from '../lib/theme';
 import { exportFeedback, importPrompts, parsePromptText } from '../prompts/library';
 import { GENERATOR_INSTRUCTIONS } from '../prompts/generator';
 import { motionStatus } from './motion';
-import { startLink } from '../session/link';
 import { reminderOn, reminderReadiness, savedReminderTime, setReminder, turnReminderOff } from '../notify/reminder';
 
 /**
@@ -23,10 +22,6 @@ export function Settings() {
         <AccountSection />
         <NotificationSection />
       </Group>
-      <Group title="Your morning">
-        <ShortcutSection />
-        <AppearanceSection />
-      </Group>
       <Group title="Keeping your writing safe">
         <BackupSection />
       </Group>
@@ -34,6 +29,7 @@ export function Settings() {
         <PromptsSection />
       </Group>
       <Group title="This phone">
+        <AppearanceSection />
         <StorageSection />
       </Group>
     </main>
@@ -258,29 +254,6 @@ function NotificationSection() {
       {hint && <p className="settings-note">{hint}</p>}
       {msg && <p className="marker small">{msg}</p>}
     </Item>
-  );
-}
-
-/** UX-3: "Start my morning" from the Action Button, Siri or when the alarm stops. */
-function ShortcutSection() {
-  const link = startLink(new URL(import.meta.env.BASE_URL, location.origin).toString());
-  const [copied, setCopied] = useState(false);
-  return (
-    <>
-      <Item title="Start my morning" desc="Opens Daybook straight into your session from the Action Button, Siri, or when your alarm stops.">
-        <p className="settings-note">In the Shortcuts app, add “Open URLs” with this address:</p>
-        <p className="version">{link}</p>
-        <button
-          className="btn small"
-          onClick={async () => {
-            await navigator.clipboard.writeText(link);
-            setCopied(true);
-          }}
-        >
-          {copied ? 'Copied' : 'Copy the address'}
-        </button>
-      </Item>
-    </>
   );
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createEntry, saveEntry } from '../src/db/entries';
 import { importPrompts, markAnswered, todaysPrompt } from '../src/prompts/library';
 import { buildRequest } from '../src/insights/loop';
-import { isDue, loopStatus } from '../src/insights/due';
+import { isDue, loopStatus, refreshLine } from '../src/insights/due';
 import { freshDb } from './helpers';
 
 const day = new Date(2026, 11, 1, 8);
@@ -36,10 +36,11 @@ describe('daily flow links together', () => {
     expect((await db.prompts.get(p.id))!.answeredAt).toBe(100);
   });
 
-  it('suggests a map update when it would help, never with nothing new', () => {
+  it('suggests a refresh when it would help: prompts running low, or enough new writing', () => {
     const base = { waiting: 1, promptDaysLeft: 10, plannedUntil: null, daysSinceRun: 2 };
     expect(isDue(base)).toBe(false);
-    expect(isDue({ ...base, waiting: 0, daysSinceRun: null, promptDaysLeft: 0 })).toBe(false);
+    expect(isDue({ ...base, waiting: 0, daysSinceRun: null })).toBe(false);
+    expect(isDue({ ...base, waiting: 0, promptDaysLeft: 2 })).toBe(true);
     expect(isDue({ ...base, waiting: 5 })).toBe(true);
     expect(isDue({ ...base, promptDaysLeft: 3 })).toBe(true);
     expect(isDue({ ...base, daysSinceRun: 7 })).toBe(true);
@@ -53,5 +54,14 @@ describe('daily flow links together', () => {
     await createEntry(db, { body: 'Something new' });
     const s = await loopStatus(db, day);
     expect(s).toMatchObject({ waiting: 1, promptDaysLeft: 3, plannedUntil: '2026-12-03', daysSinceRun: null, due: true });
+  });
+
+  it('says plainly when planned prompts run out', () => {
+    const now = new Date(2026, 11, 8, 8);
+    const base = { waiting: 0, daysSinceRun: 2, due: true };
+    expect(refreshLine({ ...base, promptDaysLeft: 0, plannedUntil: null }, now)).toBe('Your planned prompts have run out. Time to refresh with Claude.');
+    expect(refreshLine({ ...base, promptDaysLeft: 1, plannedUntil: '2026-12-08' }, now)).toBe('Your planned prompts run out today. Time to refresh with Claude.');
+    expect(refreshLine({ ...base, promptDaysLeft: 3, plannedUntil: '2026-12-10' }, now)).toMatch(/run out on \w+day\./);
+    expect(refreshLine({ ...base, waiting: 6, promptDaysLeft: 9, plannedUntil: '2026-12-16' }, now)).toBe('6 new entries for Claude to read. Time to refresh.');
   });
 });

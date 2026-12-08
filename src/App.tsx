@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Today } from './ui/Today';
 import { Journal } from './ui/Journal';
 import { Settings } from './ui/Settings';
+import { Refresh } from './ui/Refresh';
 import { MapScreen } from './ui/MapScreen';
 import { EntryEditor } from './ui/EntryEditor';
 import { Reflect } from './ui/Reflect';
@@ -53,6 +54,8 @@ export function App() {
     void findTodaysEntry(db).then((e) => setEditing({ entryId: e?.id, capture: true, key: Date.now() }));
   }, []);
 
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = (on: boolean) => withTransition(() => setRefreshing(on), on ? 'up' : 'down');
   const [reflecting, setReflecting] = useState<{ entryId: string; promptId?: string } | null>(null);
   const open = (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean; kind?: { label: string; placeholder: string } }) => {
     const next = { ...opts, key: Date.now() };
@@ -92,11 +95,11 @@ export function App() {
   return (
     <div className="app">
       {/* Behind a full-screen page or the session, the app can't be reached by Tab or VoiceOver. */}
-      <div className="app-main" inert={Boolean(editing || session || reflecting)}>
-        {tab === 'today' && <Today onUpdateMap={() => setTab('map')} onSettings={() => setTab('settings')} onBegin={(o) => void beginSession(o)} />}
+      <div className="app-main" inert={Boolean(editing || session || reflecting || refreshing)}>
+        {tab === 'today' && <Today onRefresh={() => refresh(true)} onSettings={() => setTab('settings')} onBegin={(o) => void beginSession(o)} />}
         {tab === 'journal' && <Journal onOpen={(entryId) => open({ entryId })} onWriteToday={() => void writeToday()} />}
-        {tab === 'map' && <MapScreen onOpenEntry={(entryId) => open({ entryId })} />}
-        {tab === 'settings' && <Settings />}
+        {tab === 'map' && <MapScreen onOpenEntry={(entryId) => open({ entryId })} onRefresh={() => refresh(true)} />}
+        {tab === 'settings' && <Settings onRefresh={() => refresh(true)} />}
 
         <div className="dock">
           <nav className="tabbar" aria-label="Main">
@@ -113,6 +116,7 @@ export function App() {
       {editing && (
         <EntryEditor key={editing.key} entryId={editing.entryId} prompt={editing.prompt} promptId={editing.promptId} capture={editing.capture} kind={editing.kind} onClose={closeEditor} />
       )}
+      {refreshing && <Refresh onClose={() => refresh(false)} />}
       {session && (
         <Iris key={session.id} origin={session.iris}>
           <SessionScreen sessionId={session.id} length={session.length} prompt={session.prompt} onExit={() => withTransition(() => setSession(null), 'down')} />

@@ -5,8 +5,8 @@ import { exportSnapshot, restoreSnapshot, snapshotFileName } from '../backup/sna
 import { sendPasswordLink, signIn, signOut, syncNow, useSyncState } from '../sync/controller';
 import { timeAgo } from '../lib/format';
 import { chooseTheme, getTheme, THEME_NAMES, type Theme } from '../lib/theme';
-import { exportFeedback, importPrompts, parsePromptText } from '../prompts/library';
-import { GENERATOR_INSTRUCTIONS } from '../prompts/generator';
+import { importPrompts, parsePromptText } from '../prompts/library';
+import { loopStatus } from '../insights/due';
 import { motionStatus } from './motion';
 import { reminderOn, reminderReadiness, savedReminderTime, setReminder, turnReminderOff } from '../notify/reminder';
 
@@ -14,7 +14,7 @@ import { reminderOn, reminderReadiness, savedReminderTime, setReminder, turnRemi
  * Settings, grouped by what you're trying to do (owner asked for clearer, 8 Dec 2026).
  * Each item: a title, one plain line on what it does, then its controls.
  */
-export function Settings() {
+export function Settings({ onRefresh }: { onRefresh: () => void }) {
   return (
     <main className="screen settings">
       <h1>Settings</h1>
@@ -25,8 +25,8 @@ export function Settings() {
       <Group title="Keeping your writing safe">
         <BackupSection />
       </Group>
-      <Group title="Prompts">
-        <PromptsSection />
+      <Group title="Claude and your prompts">
+        <PromptsSection onRefresh={onRefresh} />
       </Group>
       <Group title="This phone">
         <AppearanceSection />
@@ -302,27 +302,35 @@ function StorageSection() {
   );
 }
 
-/** PRM-3 / LOOP-1 (manual bridge until the P2 nightly engine): send feedback to Claude, paste new prompts back. */
-function PromptsSection() {
-  const counts = useLiveQuery(async () => {
-    const all = await db.prompts.toArray();
-    return { queued: all.filter((p) => p.status === 'queued').length, total: all.length };
-  }, []);
+/** LOOP-1, PRM-1: where prompts stand, and the way into Refresh with Claude (owner, 8 Dec 2026). */
+function PromptsSection({ onRefresh }: { onRefresh: () => void }) {
+  const status = useLiveQuery(() => loopStatus(db, new Date()), []);
   const [paste, setPaste] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  const until = status?.plannedUntil
+    ? new Date(status.plannedUntil + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+    : null;
 
   return (
     <>
-      <Item title="Your prompts" desc={counts ? `${counts.queued} waiting, ${counts.total} in your library. Nothing is ever removed.` : ''}>
-        <p className="settings-note">New prompts come from Map → Update with Claude, which plans them onto your calendar.</p>
+      <Item
+        title="Refresh with Claude"
+        desc="Claude reads what you’ve written, plans your next prompts and suggests changes to your map. A few steps, about two minutes."
+      >
+        <p className="settings-note">
+          {status ? (until ? `Prompts planned until ${until}.` : 'No prompts planned yet.') : ''}
+          {status && status.waiting > 0 ? ` ${status.waiting} new ${status.waiting === 1 ? 'entry' : 'entries'} since the last refresh.` : ''}
+        </p>
+        <button className="btn btn-primary" onClick={onRefresh}>
+          Start
+        </button>
       </Item>
-      <Item title="Add your own" desc="Paste one prompt per line. They go onto the calendar after the ones already planned.">
+      <Item title="Add your own prompts" desc="One per line. They go onto the calendar after the ones already planned.">
         <form
           onSubmit={async (e) => {
             e.preventDefault();
             try {
-              const items = parsePromptText(paste);
-              const r = await importPrompts(db, items, 'claude', `batch ${new Date().toISOString().slice(0, 10)}`);
+              const r = await importPrompts(db, parsePromptText(paste), 'claude', `batch ${new Date().toISOString().slice(0, 10)}`);
               setMsg(`Added ${r.added} prompts${r.skipped ? ` (${r.skipped} already in your library)` : ''}.`);
               if (r.added) setPaste('');
             } catch (err) {
@@ -335,20 +343,6 @@ function PromptsSection() {
             Add to calendar
           </button>
         </form>
-        <details className="settings-more">
-          <summary>Only new prompts from Claude, without a map update</summary>
-          <p className="settings-note">Copies your prompt ratings and notes for Claude. Paste Claude’s list back in the box above.</p>
-          <button
-            className="btn small"
-            onClick={async () => {
-              const data = await exportFeedback(db);
-              await navigator.clipboard.writeText(`${GENERATOR_INSTRUCTIONS}\n\n\`\`\`json\n${JSON.stringify(data, null, 2)}\n\`\`\``);
-              setMsg('Copied. Paste it into a chat with Claude.');
-            }}
-          >
-            Copy for Claude
-          </button>
-        </details>
         {msg && <p className="small">{msg}</p>}
       </Item>
     </>

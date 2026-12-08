@@ -21,14 +21,16 @@ After an update, close Daybook fully and open it again. The first launch may sti
 
 A morning counts toward the dot arc if you wrote or sat.
 
-## Updating with Claude (no API, no cost)
+## Refresh with Claude (no API, no cost)
 
-1. Open **Map** and tap **Save for Claude**. Choose Claude in the share sheet, or save the file to Files and attach it in a Claude chat.
-2. Send it. The file already holds the instructions, so you don't need to type anything.
-3. Claude replies with a file called `daybook-reply.json`, or with the JSON as text.
-4. Back in Daybook (Map), tap **Load Claude's reply file**, or paste the reply and tap **Add to Daybook**.
+When your planned prompts are about to run out, Today shows one line: "Time to refresh with Claude. Start". Tap it, or go to Settings → Claude and your prompts → **Refresh with Claude** (or Map) at any time. It walks you through four steps:
 
-The reply plans your next week of prompts onto the calendar, adds a question back that you'll see after writing, and suggests map changes for you to approve. Anything Claude quotes that isn't word for word in your entries is left out.
+1. **Save the file.** Choose Claude in the share sheet, or save it to Files.
+2. **Give it to Claude.** Tap Open Claude, attach the file in a new chat and send. No typing needed. Claude replies with `daybook-reply.json`.
+3. **Bring the reply back.** Load that file, or paste the reply.
+4. **Look over map suggestions** (only if Claude made some). Keep or let go of each.
+
+Then a summary confirms what was added, and **Back to Daybook** returns you to normal use. If you close it halfway, it picks up at step 3 next time. Anything Claude quotes that isn't word for word in your entries is left out.
 
 ## Smooth screen changes
 

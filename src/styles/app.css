@@ -1816,3 +1816,54 @@ html[data-holding] * {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* Refresh with Claude: one step per screen, a row of dots for where you are. */
+.refresh-dots {
+  display: flex;
+  gap: var(--s2);
+  justify-content: center;
+  list-style: none;
+  margin: 0;
+  padding: var(--s2) 0 0;
+}
+.refresh-dots li {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+  transition: background var(--dur) var(--ease);
+}
+.refresh-dots li[data-on] {
+  background: var(--accent);
+}
+.refresh-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  overflow-y: auto;
+  padding: var(--s5) var(--s4) calc(var(--s5) + env(safe-area-inset-bottom));
+  max-width: 34rem;
+  width: 100%;
+  margin: 0 auto;
+}
+.refresh-body h1 {
+  margin: 0;
+}
+.refresh-list {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: var(--s2);
+}
+.refresh-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  padding-top: var(--s4);
+}
+.refresh-foot .field {
+  width: 100%;
+}

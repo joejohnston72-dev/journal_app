@@ -2,8 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Insight, type MapNode, type MapProposal, type NodeType } from '../db/schema';
 import { shortDate } from '../lib/format';
-import { claudeFileName, claudeFileText, readReplyFile, shareFile } from '../insights/exchange';
-import { applyReply, buildRequest, getPendingRequest, entriesToAnalyse, progressCounts, setInsightStatus, type ApplyReport } from '../insights/loop';
+import { getPendingRequest, entriesToAnalyse, progressCounts, setInsightStatus } from '../insights/loop';
 import {
   NODE_TYPES,
   acceptProposal,
@@ -24,10 +23,12 @@ import { layoutGraph, type Point } from '../insights/layout';
 
 interface Props {
   onOpenEntry: (entryId: string) => void;
+  /** Opens the step-by-step Refresh with Claude. */
+  onRefresh: () => void;
 }
 
 /** Map tab (MAP-1..5, LOOP-1, PROG-4): the loop, the inbox, the map, what's emerged. */
-export function MapScreen({ onOpenEntry }: Props) {
+export function MapScreen({ onOpenEntry, onRefresh }: Props) {
   const nodes = useLiveQuery(() => db.mapNodes.toArray(), []);
   const [view, setView] = useState<'graph' | 'list'>('graph');
   const [selected, setSelected] = useState<string | null>(null);
@@ -38,7 +39,7 @@ export function MapScreen({ onOpenEntry }: Props) {
   return (
     <main className="screen">
       <h1>Your map</h1>
-      <LoopCard />
+      <LoopCard onRefresh={onRefresh} />
       <Inbox nodes={nodes} />
       {active.length === 0 ? (
         <p className="muted">
@@ -68,113 +69,27 @@ export function MapScreen({ onOpenEntry }: Props) {
 
 // ---------- The loop ----------
 
-function LoopCard() {
+function LoopCard({ onRefresh }: { onRefresh: () => void }) {
   const waiting = useLiveQuery(async () => (await entriesToAnalyse(db)).length, []);
   const lastRun = useLiveQuery(() => db.analysisRuns.orderBy('createdAt').last(), []);
-  // A file already went to Claude (even before the app was closed): keep the way back open.
   const pending = useLiveQuery(() => getPendingRequest(db), []);
-  const [stage, setStage] = useState<'idle' | 'copied'>('idle');
-  const [paste, setPaste] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [report, setReport] = useState<ApplyReport | null>(null);
-  const [err, setErr] = useState<string | null>(null);
   const [showRead, setShowRead] = useState(false);
 
-  const prepare = async () => {
-    setErr(null);
-    setReport(null);
-    const { request } = await buildRequest(db);
-    return { text: claudeFileText(request), name: claudeFileName(request.today) };
-  };
-  const save = async () => {
-    const f = await prepare();
-    const how = await shareFile(f.name, f.text);
-    if (how !== 'cancelled') setStage('copied');
-  };
-  const copy = async () => {
-    const f = await prepare();
-    await navigator.clipboard.writeText(f.text);
-    setStage('copied');
-  };
-
-  const apply = async (text = paste) => {
-    setErr(null);
-    setBusy(true);
-    try {
-      setReport(await applyReply(db, text));
-      setPaste('');
-      setStage('idle');
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const load = async (f: File | undefined) => {
-    if (!f) return;
-    try {
-      await apply(await readReplyFile(f));
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    }
-  };
-
   return (
-    <section className="card" aria-label="Update with Claude">
-      <p className="eyebrow">Update with Claude</p>
+    <section className="card" aria-label="Refresh with Claude">
+      <p className="eyebrow">Refresh with Claude</p>
       <p>
-        {waiting === undefined
-          ? ''
-          : waiting === 0
-            ? 'Your map is up to date with your entries. You can still plan next week’s prompts.'
-            : `${waiting} ${waiting === 1 ? 'entry' : 'entries'} since your last update.`}
+        {pending
+          ? 'A file went to Claude. Bring its reply back to finish.'
+          : waiting === undefined
+            ? ''
+            : waiting === 0
+              ? 'Your map is up to date with your entries. You can still plan more prompts.'
+              : `${waiting} ${waiting === 1 ? 'entry' : 'entries'} since your last refresh.`}
       </p>
-      <p className="muted small">
-        Save a file, drop it into Claude, then load Claude’s reply here. The reply plans your next week of prompts, adds a question back for after
-        you write, and suggests map changes for you to approve. Everything you’ve written since the last update goes in the file, private entries
-        included. Entries in the bin don’t.
-      </p>
-      <div className="row">
-        <button className="btn btn-primary" onClick={() => void save()}>
-          Save for Claude
-        </button>
-        <button className="btn btn-quiet small" onClick={() => void copy()}>
-          Copy instead
-        </button>
-      </div>
-      {(stage === 'copied' || pending) && (
-        <div className="loop-back">
-          <p className="small">Now give it to Claude. When it replies, load its file or paste its reply.</p>
-          <label className="btn">
-            Load Claude’s reply file
-            <input type="file" accept=".json,.txt,.md,application/json,text/plain,text/markdown" className="visually-hidden" onChange={(e) => void load(e.target.files?.[0])} />
-          </label>
-          <textarea className="field" rows={3} placeholder="Or paste Claude’s reply" value={paste} onChange={(e) => setPaste(e.target.value)} />
-          <button className="btn btn-primary" disabled={!paste.trim() || busy} onClick={() => void apply()}>
-            {busy ? 'Checking…' : 'Add to Daybook'}
-          </button>
-        </div>
-      )}
-      {err && <p className="marker small">{err}</p>}
-      {report && (
-        <div className="small" role="status">
-          <p>
-            {report.proposals} map {report.proposals === 1 ? 'suggestion' : 'suggestions'} for you to look at, {report.insights}{' '}
-            {report.insights === 1 ? 'thing' : 'things'} noticed, {report.prompts} new {report.prompts === 1 ? 'prompt' : 'prompts'} added to your
-            calendar.
-          </p>
-          {report.rejected.length > 0 && (
-            <details>
-              <summary className="muted">{report.rejected.length} left out because the words didn’t match yours</summary>
-              <ul className="muted">
-                {report.rejected.map((r, i) => (
-                  <li key={i}>{r}</li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </div>
-      )}
+      <button className="btn btn-primary" onClick={onRefresh}>
+        {pending ? 'Bring the reply back' : 'Refresh with Claude'}
+      </button>
       {lastRun && (
         <div className="small">
           <button className="btn btn-quiet small" onClick={() => setShowRead(!showRead)}>
@@ -215,7 +130,7 @@ function describe(p: MapProposal, byId: Map<string, MapNode>): string {
   }
 }
 
-function Inbox({ nodes }: { nodes: MapNode[] }) {
+export function Inbox({ nodes }: { nodes: MapNode[] }) {
   const pending = useLiveQuery(() => db.mapProposals.where('status').equals('pending').sortBy('createdAt'), []);
   const [msg, setMsg] = useState<string | null>(null);
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);

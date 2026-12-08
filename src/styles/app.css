@@ -1520,32 +1520,86 @@ html[data-nav='down']::view-transition-old(sheet) {
   background: color-mix(in srgb, var(--deep) 90%, transparent);
   animation: fade-in var(--dur-fast) var(--ease);
 }
+/* The menu is a rail: a coloured line rising from the +, a dot per choice.
+   Items are ITEM_H (56 px) apart so the dot under the finger is the one chosen. */
+.quick-wrap {
+  position: relative;
+}
 .quick-menu {
-  position: fixed;
-  right: var(--s5);
-  bottom: calc(env(safe-area-inset-bottom) + var(--s3) + 64px);
+  position: absolute;
+  right: 0;
+  bottom: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 10px;
   animation: fade-in var(--dur-fast) var(--ease);
 }
+.quick-menu::before {
+  content: '';
+  position: absolute;
+  right: 26px;
+  top: 28px;
+  bottom: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: linear-gradient(to top, var(--accent), color-mix(in srgb, var(--accent) 45%, transparent));
+}
 .quick-item {
-  height: 46px;
-  padding: 0 var(--s4);
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s3);
+  padding: 0;
   border: none;
-  border-radius: 16px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 0.9375rem;
+  background: none;
+  color: var(--text-soft);
+  font-size: 1rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+  -webkit-tap-highlight-color: transparent;
 }
-.quick-item[data-over] {
+.quick-label {
+  white-space: nowrap;
+  padding: var(--s2) var(--s3);
+  border-radius: 12px;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.quick-dot {
+  width: 54px;
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+.quick-dot::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--deep);
+  border: 2px solid var(--accent);
+  transition: transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.quick-item[data-over] .quick-label,
+.quick-item:focus-visible .quick-label {
   background: var(--accent);
   color: var(--accent-ink);
-  transform: scale(1.04);
+}
+.quick-item[data-over] .quick-dot::after {
+  background: var(--accent);
+  transform: scale(1.5);
+}
+html[data-holding],
+html[data-holding] * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.quick-add {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
 }
 .quick-hint {
   position: fixed;

@@ -98,11 +98,11 @@ Each step is one feature on its own branch, with tests and a plain-English pull 
 - Do Wake Lock and the bells work during a sit? Needs iOS 18.4 or later.
 - Web Push reminder timing.
 
-### 4. Journal index and Progress view (PROG-1 to PROG-4)
+### 4. Journal index and Progress view (PROG-1 to PROG-4). Built and live 8 Dec (PR 12); Calendar kept as a third view for planning prompts
 - Journal: the Showcase 2 index. Pages and Progress share the Journal tab.
 - Progress: the large dot arc, time and words in plain numbers, the month as quiet dots (Showcase 1, screen 10).
 
-### 5. Quick thought menu and capture types (CAP-2, CAP-4)
+### 5. Quick thought menu and capture types (CAP-2, CAP-4). Menu built 8 Dec with Thought and Link or quote; Voice note, Photo and Scan wait for the owner's choice of services
 - The slide-up menu: Thought, Voice, Scan and others.
 - Voice: the keyboard microphone works now. Keeping the recording and turning it into text on the server needs a transcription service chosen; that's a new supplier, so ask the owner.
 - Scan: the camera takes the photo and Claude reads the handwriting on the server.

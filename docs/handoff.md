@@ -29,8 +29,8 @@ All decisions come from the owner's comments on the canvas and from chat.
 |---|---|
 | Direction | **Stillwater** layout, plus three things from First Light: the stage bar that fills, the focus on finishing, and the Close screen |
 | Name | **Daybook** |
-| Wordmark and icon | Daybook wordmark in New York, with the **dot arc** icon (*assumed: see open questions*) |
-| Theme | **Harbour Dawn** (dark, default) with **Linen** as its light partner (*Linen assumed*) |
+| Wordmark and icon | Daybook wordmark in New York, with the **dot arc** icon (confirmed 8 Dec) |
+| Theme | **Harbour Dawn** (dark) with **Linen** as its light partner (confirmed 8 Dec). The app **follows the iPhone's light/dark setting** by default |
 | Icons | Fine line, 1.5 px stroke |
 | Buttons | Soft block (rounded rectangle, 14 px radius) |
 | Starting a session | **Hold to begin**: the ring fills, then the page opens like an iris, past the screen edges |
@@ -56,13 +56,19 @@ Pushed on the branch:
 - The dot-arc maths and its words in [src/progress/arc.ts](https://github.com/joejohnston72-dev/journal_app/blob/claude/loving-hopper-k5jlz3/src/progress/arc.ts), tested in [tests/arc.test.ts](https://github.com/joejohnston72-dev/journal_app/blob/claude/loving-hopper-k5jlz3/tests/arc.test.ts).
 - The rule to link every source inline, in CLAUDE.md.
 
-Not started: any screen changes. The app still shows the old Today screen, now in the new colours.
+Step 1, built 8 Dec (all tests and the safety suite pass):
+- Soft-block buttons; theme names Harbour Dawn, Linen, Match iPhone, with Match iPhone the default.
+- Floating pill tab bar (Today, Journal, Map) with fine-line icons in [src/ui/icons.tsx](https://github.com/joejohnston72-dev/journal_app/blob/claude/loving-hopper-k5jlz3/src/ui/icons.tsx); Settings behind a button on Today; the **+** Quick thought on every screen.
+- Today as a letter with its why line, the dot arc ([src/ui/DotArc.tsx](https://github.com/joejohnston72-dev/journal_app/blob/claude/loving-hopper-k5jlz3/src/ui/DotArc.tsx)) and Not today.
+- Hold to begin and the iris ([src/ui/HoldToBegin.tsx](https://github.com/joejohnston72-dev/journal_app/blob/claude/loving-hopper-k5jlz3/src/ui/HoldToBegin.tsx), [src/ui/hold.ts](https://github.com/joejohnston72-dev/journal_app/blob/claude/loving-hopper-k5jlz3/src/ui/hold.ts), [src/ui/Iris.tsx](https://github.com/joejohnston72-dev/journal_app/blob/claude/loving-hopper-k5jlz3/src/ui/Iris.tsx)).
+- Named Daybook, with dot-arc icons rendered by [scripts/render-icons.sh](https://github.com/joejohnston72-dev/journal_app/blob/claude/loving-hopper-k5jlz3/scripts/render-icons.sh).
+- To check on the iPhone: that VoiceOver's double-tap begins straight away (keyboard does), and that the iris looks right with the keyboard opening.
 
 ## What's to come
 
 Each step is one feature on its own branch, with tests and a plain-English pull request that cites requirement IDs ([CLAUDE.md](https://github.com/joejohnston72-dev/journal_app/blob/claude/loving-hopper-k5jlz3/CLAUDE.md) rules 3 and 4). The order is the one proposed on the [picks page](https://claude.ai/artifact/4cd8P1wewmFmKbECaNPBLz#page-decide), "ritual first". The owner hasn't confirmed it yet.
 
-### 1. Daybook look and the new Today screen (UX-4, PROG-1, UX-1). In progress
+### 1. Daybook look and the new Today screen (UX-4, PROG-1, UX-1). Built 8 Dec, awaiting the owner's review on the phone
 - Soft-block buttons across the app.
 - Floating pill tab bar with fine-line icons: Today, Journal, Map. Settings moves behind a button at the top of Today.
 - Today screen, as in Showcase 1, screen 1:
@@ -120,18 +126,16 @@ Each step is one feature on its own branch, with tests and a plain-English pull 
 
 ## Open questions for the owner
 
-1. Is **Linen** the light partner for Harbour Dawn?
-2. Did "Happy with this" on the wordmark also lock the **dot arc icon**?
-3. Should the app **follow the iPhone's light/dark setting by default**, or open in Harbour Dawn (the brief's "dark morning first")? It currently opens in Harbour Dawn, with "Match iPhone" available in Settings.
-4. Is the **build order** in "What's to come" right?
-5. Still open from the [brief's decisions list](https://github.com/joejohnston72-dev/journal_app/blob/claude/loving-hopper-k5jlz3/docs/brief.md):
-   - Mac model, and iPhone model and iOS version.
-   - Just for you, or a product later?
-   - AI budget.
-   - Backup snapshot format.
-   - People in the map.
-   - Paper versus phone.
-   - Existing material.
+Answered 8 Dec: Linen is the light partner; the dot arc is the app icon; the app follows the iPhone's light/dark setting; the build order above is right.
+
+Still open, from the [brief's decisions list](https://github.com/joejohnston72-dev/journal_app/blob/claude/loving-hopper-k5jlz3/docs/brief.md):
+- Mac model, and iPhone model and iOS version.
+- Just for you, or a product later?
+- AI budget.
+- Backup snapshot format.
+- People in the map.
+- Paper versus phone.
+- Existing material.
 
 ## Notes for the next session
 

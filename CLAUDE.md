@@ -37,4 +37,4 @@ When referring to a document, webpage, artifact or source, always link it inline
 - `./scripts/test-sql.sh` (needs Postgres; CI runs it)
 
 ## Calm UI rules
-No badges, red dots, confetti, streak flames, infinite scroll or feeds. One primary action per screen. 300–500 ms ease-in-out motion, Reduce Motion honoured. Dark morning theme first. Serif for writing, system sans for UI. AI waits to be asked while the user writes. Copy never guilt-trips. Every screen works offline.
+No badges, red dots, confetti, streak flames, infinite scroll or feeds. One primary action per screen. 300–500 ms ease-in-out motion, Reduce Motion honoured. Dark morning theme designed first; the app follows the iPhone's light/dark setting by default (owner, 8 Dec 2026). Serif for writing, system sans for UI. AI waits to be asked while the user writes. Copy never guilt-trips. Every screen works offline.

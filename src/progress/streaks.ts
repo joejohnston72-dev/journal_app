@@ -37,7 +37,10 @@ export async function writtenDays(db: JournalDB): Promise<Set<string>> {
   await db.entries.each((e) => {
     if (!e.deletedAt && e.body.trim()) days.add(localDay(new Date(e.originalDate)));
   });
-  await db.sessions.each((s) => days.add(s.date));
+  // A morning counts if you wrote or sat (one ritual streak). A morning session left before sitting counts only through its writing.
+  await db.sessions.each((s) => {
+    if (s.kind !== 'morning' || (s.sitSeconds ?? 0) > 0) days.add(s.date);
+  });
   return days;
 }
 

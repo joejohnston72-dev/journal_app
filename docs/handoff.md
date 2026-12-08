@@ -82,7 +82,7 @@ Each step is one feature on its own branch, with tests and a plain-English pull 
 - Renamed to Daybook on the Home Screen, with dot-arc app icons. Icons are rendered once with the browser already installed in the build environment, so no new package is needed.
 - Settings theme names: Harbour Dawn, Linen, Match iPhone.
 
-### 2. Session mode (RIT-1, RIT-2, PROG-2; brief phase P3)
+### 2. Session mode (RIT-1, RIT-2, PROG-2; brief phase P3). Built 8 Dec on `claude/session-mode`; see [docs/how-to-use.md](https://github.com/joejohnston72-dev/journal_app/blob/main/docs/how-to-use.md)
 - Six stages: Arrive, Prompt, Write, Reflect, Meditate, Close, with the filling stage bar.
 - "How long have you got?" (the "20 min" choice under Hold to begin).
 - Arrive: breath pacer, brew timer, yesterday's intention, On this day.
@@ -90,6 +90,8 @@ Each step is one feature on its own branch, with tests and a plain-English pull 
 - Meditate: unguided timer with bowl bells. The timer follows the brief's spec: clock-based, screen kept on with Wake Lock, a push notification as backup. Or "Guided in Medito" through a Shortcut, then tap "I sat" on return.
 - Close: words and minutes, one thing you noticed, how you feel, intention. Hold to close.
 - One sound identity: the bowl strike.
+- Built: all six stages; the plan per length ([src/session/plan.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/plan.ts)); the clock-based timer ([src/session/timer.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/timer.ts)); the bowl made with Web Audio, no sound files ([src/session/bell.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/bell.ts)); Wake Lock; Shortcuts for Medito and Mindful Minutes. The session record lives on the `sessions` table as optional fields (no schema change).
+- Not yet: the push notification as a backup end bell (needs server Web Push, NOTIF-1); the context card on Prompt and "One thing you noticed" on Close (need the AI, step 6); a settle-in and interval chooser (fixed at 15 s and every 5 min for now).
 
 ### 3. Tests on the owner's iPhone (early in step 2)
 - Can a Shortcut or the Action Button open the installed web app directly?
@@ -122,7 +124,7 @@ Each step is one feature on its own branch, with tests and a plain-English pull 
 - **Brief, UX-4:** record the decisions above in [docs/brief.md](https://github.com/joejohnston72-dev/journal_app/blob/claude/loving-hopper-k5jlz3/docs/brief.md), which is the source of truth. Mark the answered open decisions there: guided meditation (Medito), streaks (one), brand direction (Stillwater, Daybook, Harbour Dawn).
 - **A pull request description for each step**, in plain English, citing requirement IDs.
 - **Prompt files for Reflect and echoes**, with sample inputs and expected outputs (step 6).
-- **A short "how to install and use" page for the owner** once Session mode lands. It should cover the Home Screen install, the reminder, the Action Button Shortcut and the Medito Shortcut.
+- **How to install and use:** written, [docs/how-to-use.md](https://github.com/joejohnston72-dev/journal_app/blob/main/docs/how-to-use.md). Add the reminder and the Action Button Shortcut when they land.
 
 ## Open questions for the owner
 

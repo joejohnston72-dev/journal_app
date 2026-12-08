@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { createEntry, displayTitle, moveToBin, resolveConflict, restoreFromBin, saveEntry } from '../db/entries';
@@ -20,9 +20,11 @@ interface Props {
   capture?: boolean;
   /** Called with the entry id when an entry exists, and whether anything was written this time (so a session can be rated). */
   onClose: (savedEntryId?: string, wrote?: boolean) => void;
+  /** RIT-1: Session mode shows its stage bar above the page. */
+  top?: ReactNode;
 }
 
-export function EntryEditor({ entryId, prompt, promptId, capture, onClose }: Props) {
+export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top }: Props) {
   const [id] = useState(() => entryId ?? newId());
   const entry = useLiveQuery(() => db.entries.get(id), [id]);
   // PRM-7: an entry opened from the Journal or Calendar still shows the prompt it answered.
@@ -128,6 +130,7 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose }: Pro
 
   return (
     <div className="editor" role="dialog" aria-label={entry ? displayTitle(entry) : 'New entry'}>
+      {top}
       <div className="editor-bar">
         <button className="btn btn-quiet" onClick={close}>
           Done

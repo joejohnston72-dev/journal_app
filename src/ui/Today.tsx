@@ -2,26 +2,28 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Prompt } from '../db/schema';
 import { longDate } from '../lib/format';
-import { findTodaysEntry } from '../db/entries';
 import { getStreak } from '../progress/streaks';
 import { DotArc } from './DotArc';
 import { HoldToBegin, type IrisOrigin } from './HoldToBegin';
+import { isLength, LENGTHS, savedLength, saveLength, type Length } from '../session/plan';
 import { loopStatus, type LoopStatus } from '../insights/due';
 import { Icon } from './icons';
 import { fallbackPrompt, localDay, ratePrompt, skipPrompt, todaysPrompt } from '../prompts/library';
 
 interface Props {
-  onWrite: (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean; iris?: IrisOrigin }) => void;
   /** Opens the Map tab, where the copy-and-paste update with Claude lives. */
   onUpdateMap: () => void;
   /** UX-4: Settings lives behind a button at the top of Today. */
   onSettings: () => void;
+  /** RIT-1: Hold to begin starts the morning session. */
+  onBegin: (opts: { iris: IrisOrigin; length: Length }) => void;
 }
 
-export function Today({ onWrite, onUpdateMap, onSettings }: Props) {
+export function Today({ onUpdateMap, onSettings, onBegin }: Props) {
   const now = new Date();
   const day = localDay(now);
   const [servedId, setServedId] = useState<string | null | undefined>(undefined);
+  const [length, setLength] = useState<Length>(() => savedLength());
   const [notice] = useState(() => sessionStorage.getItem('importNotice'));
   useEffect(() => sessionStorage.removeItem('importNotice'), []);
 
@@ -30,8 +32,6 @@ export function Today({ onWrite, onUpdateMap, onSettings }: Props) {
   }, [day]);
 
   const served = useLiveQuery(() => (servedId ? db.prompts.get(servedId) : undefined), [servedId]);
-  // One entry per day: the prompt answer and any quick thoughts all land here.
-  const todays = useLiveQuery(() => findTodaysEntry(db, new Date()), [day]);
   const streak = useLiveQuery(() => getStreak(db, new Date()), [day]);
   const loop = useLiveQuery(() => loopStatus(db, new Date()), [day]);
 
@@ -53,10 +53,26 @@ export function Today({ onWrite, onUpdateMap, onSettings }: Props) {
         {served?.why && <p className="letter-why">— {served.why}</p>}
       </section>
       <div className="today-begin">
-        <HoldToBegin
-          label={todays ? 'Hold to continue' : 'Hold to begin'}
-          onBegin={(iris) => onWrite({ entryId: todays?.id, prompt: text, promptId: served?.id, capture: true, iris })}
-        />
+        <HoldToBegin label="Hold to begin" onBegin={(iris) => onBegin({ iris, length })} />
+        <label className="length-pick">
+          <span className="visually-hidden">How long have you got?</span>
+          <select
+            value={length}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              if (isLength(n)) {
+                setLength(n);
+                saveLength(n);
+              }
+            }}
+          >
+            {LENGTHS.map((n) => (
+              <option key={n} value={n}>
+                {n} min
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       {streak && <DotArc streak={streak} />}
       {served && served.status !== 'answered' && (

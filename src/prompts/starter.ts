@@ -16,3 +16,20 @@ export function promptForDate(d = new Date()): string {
   const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
   return STARTER_PROMPTS[day % STARTER_PROMPTS.length]!;
 }
+
+/** RIT-1 "Lighter today": small, kind prompts for a heavy or short morning. */
+export const LIGHTER_PROMPTS = [
+  'What is one small thing you are looking forward to today?',
+  'Describe the room you are sitting in, as if to a friend.',
+  'What went fine yesterday, even if nothing went well?',
+  'Name three things you can hear right now.',
+  'What would be kind to yourself this morning?',
+  'Write one sentence about how you slept.',
+  'What are you drinking, and how does it taste?',
+];
+
+/** A lighter prompt, a different one from the last if asked again. */
+export function lighterPrompt(d = new Date(), turn = 0): string {
+  const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
+  return LIGHTER_PROMPTS[(day + turn) % LIGHTER_PROMPTS.length]!;
+}

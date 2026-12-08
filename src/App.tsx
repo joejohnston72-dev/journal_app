@@ -8,13 +8,14 @@ import { Reflect } from './ui/Reflect';
 import { db } from './db/schema';
 import { findTodaysEntry } from './db/entries';
 import { todaysPrompt } from './prompts/library';
+import { Icon } from './ui/icons';
 
 type Tab = 'today' | 'journal' | 'map' | 'settings';
-const TABS: { id: Tab; label: string }[] = [
+/** UX-4: the floating pill. Settings lives behind a button at the top of Today. */
+export const TABS: { id: Exclude<Tab, 'settings'>; label: string }[] = [
   { id: 'today', label: 'Today' },
   { id: 'journal', label: 'Journal' },
   { id: 'map', label: 'Map' },
-  { id: 'settings', label: 'Settings' },
 ];
 
 interface Editing {
@@ -42,6 +43,12 @@ export function App() {
     setEditing(null);
   };
 
+  // CAP-1: + Quick thought, on every screen. For now a tap opens today's page; the slide-up menu comes later (CAP-2, CAP-4).
+  const quickThought = async () => {
+    const e = await findTodaysEntry(db);
+    open({ entryId: e?.id, capture: true });
+  };
+
   // Today's page with today's prompt, from anywhere (Calendar uses it).
   const writeToday = async () => {
     const [p, e] = await Promise.all([todaysPrompt(db), findTodaysEntry(db)]);
@@ -50,18 +57,23 @@ export function App() {
 
   return (
     <div className="app">
-      {tab === 'today' && <Today onWrite={open} onUpdateMap={() => setTab('map')} />}
+      {tab === 'today' && <Today onWrite={open} onUpdateMap={() => setTab('map')} onSettings={() => setTab('settings')} />}
       {tab === 'journal' && <Journal onOpen={(entryId) => open({ entryId })} onWriteToday={() => void writeToday()} />}
       {tab === 'map' && <MapScreen onOpenEntry={(entryId) => open({ entryId })} />}
       {tab === 'settings' && <Settings />}
 
-      <nav className="tabbar" aria-label="Main">
-        {TABS.map((t) => (
-          <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </nav>
+      <div className="dock">
+        <nav className="tabbar" aria-label="Main">
+          {TABS.map((t) => (
+            <button key={t.id} className="tab" aria-label={t.label} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+              <Icon name={t.id} />
+            </button>
+          ))}
+        </nav>
+        <button className="quick-add" aria-label="Quick thought" onClick={() => void quickThought()}>
+          <Icon name="plus" />
+        </button>
+      </div>
 
       {editing && (
         <EntryEditor key={editing.key} entryId={editing.entryId} prompt={editing.prompt} promptId={editing.promptId} capture={editing.capture} onClose={closeEditor} />

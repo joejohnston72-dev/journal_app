@@ -4,7 +4,7 @@ import { db } from '../db/schema';
 import { exportSnapshot, restoreSnapshot, snapshotFileName } from '../backup/snapshot';
 import { signIn, signOut, syncNow, useSyncState } from '../sync/controller';
 import { timeAgo } from '../lib/format';
-import { applyTheme, getTheme, THEME_NAMES, type Theme } from '../lib/theme';
+import { chooseTheme, getTheme, THEME_NAMES, type Theme } from '../lib/theme';
 import { exportFeedback, importPrompts, parsePromptText } from '../prompts/library';
 import { GENERATOR_INSTRUCTIONS } from '../prompts/generator';
 
@@ -188,7 +188,7 @@ function AppearanceSection() {
           onChange={(e) => {
             const t = e.target.value as Theme;
             setTheme(t);
-            applyTheme(t);
+            chooseTheme(t);
           }}
         >
           {(Object.keys(THEME_NAMES) as Theme[]).map((t) => (

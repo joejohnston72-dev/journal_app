@@ -5,15 +5,18 @@ import { longDate } from '../lib/format';
 import { findTodaysEntry } from '../db/entries';
 import { getStreak, streakLine } from '../progress/streaks';
 import { loopStatus, type LoopStatus } from '../insights/due';
+import { Icon } from './icons';
 import { fallbackPrompt, localDay, ratePrompt, skipPrompt, todaysPrompt } from '../prompts/library';
 
 interface Props {
   onWrite: (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean }) => void;
   /** Opens the Map tab, where the copy-and-paste update with Claude lives. */
   onUpdateMap: () => void;
+  /** UX-4: Settings lives behind a button at the top of Today. */
+  onSettings: () => void;
 }
 
-export function Today({ onWrite, onUpdateMap }: Props) {
+export function Today({ onWrite, onUpdateMap, onSettings }: Props) {
   const now = new Date();
   const day = localDay(now);
   const [servedId, setServedId] = useState<string | null | undefined>(undefined);
@@ -35,7 +38,12 @@ export function Today({ onWrite, onUpdateMap }: Props) {
 
   return (
     <main className="screen">
-      <p className="eyebrow">{longDate(now)}</p>
+      <div className="today-top">
+        <p className="eyebrow">{longDate(now)}</p>
+        <button className="icon-btn" aria-label="Settings" onClick={onSettings}>
+          <Icon name="settings" size={20} />
+        </button>
+      </div>
       <h1>{now.getHours() < 12 ? 'Good morning' : 'Welcome back'}</h1>
       {streak && (
         <div className="streak" aria-label={streakLine(streak)}>
@@ -67,9 +75,6 @@ export function Today({ onWrite, onUpdateMap }: Props) {
         )}
         {served && <PromptFeedback prompt={served} />}
       </section>
-      <button className="btn btn-quiet quick-thought" onClick={() => onWrite({ entryId: todays?.id, capture: true })}>
-        Quick thought
-      </button>
       <p className="muted small">Everything you write today stays together on one page.</p>
       {loop?.due && <LoopNudge loop={loop} onOpen={onUpdateMap} />}
     </main>

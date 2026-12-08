@@ -73,3 +73,11 @@ describe('moving between screens (UX-2)', () => {
     expect(rules).not.toMatch(/cubic-bezier\([^)]*-\d|bounce|elastic/i);
   });
 });
+
+describe('after the iris opens (UX-4)', () => {
+  it('leaves no clip behind, so no corner is cut off or untappable', () => {
+    const rule = /\.iris\s*\{[^}]*\}/.exec(css.replace(/\/\*[\s\S]*?\*\//g, ''))![0];
+    expect(rule).toMatch(/animation:\s*iris-open[^;]*\bbackwards;/);
+    expect(rule).not.toMatch(/\bboth\b|forwards/);
+  });
+});

@@ -56,18 +56,20 @@ export function Meditate({ minutes, onProgress, onDone }: { minutes: number; onP
           </button>
         </div>
       )}
+      <div className="sit-body">
       <button
         className="sit-ring"
-        aria-label={sit.state === 'running' || sit.state === 'settling' ? 'Pause' : sit.state === 'paused' ? 'Resume' : undefined}
-        disabled={!sitting}
-        onClick={() => setSit(sit.state === 'paused' ? resume(sit, Date.now()) : pause(sit, Date.now()))}
+        aria-label={sit.state === 'running' || sit.state === 'settling' ? 'Pause' : sit.state === 'paused' ? 'Resume' : sit.state === 'idle' ? 'Begin the sit' : undefined}
+        disabled={sit.state === 'finished'}
+        onClick={() => (sit.state === 'idle' ? begin() : setSit(sit.state === 'paused' ? resume(sit, Date.now()) : pause(sit, Date.now())))}
       >
         <span className="sit-clock">{sit.state === 'settling' ? 'Settle in' : clock(left)}</span>
         <span className="muted small">
-          {sit.state === 'paused' ? 'Paused · tap to go on' : `of ${minutes}${sit.intervalMs ? ` · bell every ${sit.intervalMs / 60_000}` : ''}`}
+          {sit.state === 'paused' ? 'Paused · tap to go on' : `of ${minutes} min${sit.intervalMs ? ` · bell every ${sit.intervalMs / 60_000} min` : ''}`}
         </span>
       </button>
-      {sitting && <p className="sit-hint">{sit.state === 'paused' ? 'Paused' : 'Tap the circle to pause'}</p>}
+      <p className="sit-hint">{sit.state === 'idle' ? 'Tap the circle or Begin' : sit.state === 'paused' ? 'Paused' : sitting ? 'Tap the circle to pause' : '\u00a0'}</p>
+      </div>
       <div className="stage-foot">
         {sit.state === 'idle' && (
           <button className="btn btn-primary btn-block" onClick={begin}>

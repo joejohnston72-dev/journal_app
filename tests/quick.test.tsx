@@ -26,3 +26,14 @@ describe('Quick thought menu (CAP-1, Showcase 1 screen 9)', () => {
     expect(isDividerLine('—— Link or quote · 12:45 pm ——')).toBe(true);
   });
 });
+
+describe('the + menu on iPhone (CAP-1)', () => {
+  it('holding + never starts a text selection, and the menu is a line with a dot per choice', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync(new URL('../src/styles/app.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/html\[data-holding\][\s\S]*?-webkit-user-select:\s*none;[\s\S]*?-webkit-touch-callout:\s*none;/);
+    expect(css).toMatch(/\.quick-add\s*\{[^}]*touch-action:\s*none;/);
+    expect(css).toMatch(/\.quick-menu::before\s*\{[^}]*background:[^;]*var\(--accent\)/);
+    expect(css).toMatch(/\.quick-item\s*\{[^}]*height:\s*56px;/);
+  });
+});

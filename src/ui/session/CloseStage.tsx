@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../../db/schema';
+import { noticedForClose } from '../../insights/loop';
 import { HoldToBegin } from '../HoldToBegin';
 
 export const FEELINGS = ['Heavy', 'Flat', 'Steady', 'Light'] as const;
@@ -6,16 +9,24 @@ export const FEELINGS = ['Heavy', 'Flat', 'Steady', 'Light'] as const;
 /**
  * RIT-1 Close (from First Light): words and minutes, a quick "How do you
  * feel?", one intention for the day. Hold to close. "One thing you noticed"
- * (a pattern or a quote) arrives with Reflect and echoes (step 6).
+ * is the newest pattern from your last Claude update, with your own words.
  */
 export function CloseStage({ words, sitMinutes, onClose }: { words: number; sitMinutes: number; onClose: (r: { feeling: string | null; intention: string | null }) => void }) {
   const [feeling, setFeeling] = useState<string | null>(null);
   const [intention, setIntention] = useState('');
+  const noticed = useLiveQuery(() => noticedForClose(db), []);
   const summary = [words ? `${words} ${words === 1 ? 'word' : 'words'}` : null, sitMinutes ? `${sitMinutes} min sat` : null].filter(Boolean).join(' · ');
   return (
     <div className="stage close">
       <h2 className="close-title">That’s your morning.</h2>
       {summary && <p className="muted small">{summary}</p>}
+      {noticed && (
+        <section className="card quiet-card noticed" aria-label="One thing you noticed">
+          <p className="eyebrow-caps">One thing you noticed</p>
+          <p className="serif-line">{noticed.text}</p>
+          {noticed.evidence[0] && <p className="muted small">You wrote: “{noticed.evidence[0].quote}”</p>}
+        </section>
+      )}
       <p className="close-label">How do you feel?</p>
       <div className="row" role="radiogroup" aria-label="How do you feel?">
         {FEELINGS.map((f) => (

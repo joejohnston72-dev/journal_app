@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type MapNode, type MapProposal, type NodeType } from '../db/schema';
+import { db, type Insight, type MapNode, type MapProposal, type NodeType } from '../db/schema';
 import { shortDate } from '../lib/format';
 import { claudeFileName, claudeFileText, readReplyFile, shareFile } from '../insights/exchange';
 import { applyReply, buildRequest, getPendingRequest, entriesToAnalyse, progressCounts, setInsightStatus, type ApplyReport } from '../insights/loop';
@@ -573,7 +573,7 @@ function AddNode() {
   );
 }
 
-const KIND_LABEL = { pattern: 'Pattern', shift: 'Shift', question: 'Open question', idea: 'Your idea' } as const;
+const KIND_LABEL = { pattern: 'Pattern', shift: 'Shift', question: 'Open question', idea: 'Your idea', echo: 'Echo' } as const;
 
 function Emerged({ onOpenEntry, onSelectNode }: { onOpenEntry: (id: string) => void; onSelectNode: (id: string) => void }) {
   const insights = useLiveQuery(async () => (await db.insights.orderBy('createdAt').reverse().toArray()).filter((i) => i.status !== 'dismissed'), []);
@@ -589,7 +589,10 @@ function Emerged({ onOpenEntry, onSelectNode }: { onOpenEntry: (id: string) => v
         </p>
       )}
       <ul className="list">
-        {insights.map((i) => (
+        {insights.map((i) =>
+          i.kind === 'echo' && i.echo ? (
+            <EchoCard key={i.id} insight={i} onOpenEntry={onOpenEntry} />
+          ) : (
           <li key={i.id} className="proposal">
             <p className="eyebrow">
               {KIND_LABEL[i.kind]} · {shortDate(new Date(i.createdAt).toISOString())}
@@ -612,9 +615,69 @@ function Emerged({ onOpenEntry, onSelectNode }: { onOpenEntry: (id: string) => v
               </button>
             </div>
           </li>
-        ))}
+          ),
+        )}
       </ul>
     </>
+  );
+}
+
+/**
+ * ECHO-2: a framework or thinker your words echo. Explore takes it to Claude
+ * with a ready-made question (no API: it opens claude.ai with the question in).
+ * Mine logs it as your own idea, with the echo kept as prior art. Dismiss hides it.
+ */
+export function exploreQuestion(i: Pick<Insight, 'echo' | 'evidence'>): string {
+  const q = i.evidence[0]?.quote;
+  return `I wrote this in my journal: "${q}". You said it echoes ${i.echo!.name} (${i.echo!.summary}). Help me explore it: what's the core idea, where do I agree or differ, and one thing to read next. Keep it short.`;
+}
+
+function EchoCard({ insight: i, onOpenEntry }: { insight: Insight; onOpenEntry: (id: string) => void }) {
+  const e = i.echo!;
+  const mine = i.status === 'mine';
+  return (
+    <li className="proposal echo-card">
+      <p className="eyebrow">
+        Echo · {e.confidence} confidence · {shortDate(new Date(i.createdAt).toISOString())}
+      </p>
+      <p className="list-title">{e.name}</p>
+      <p className="small">{e.summary}</p>
+      {i.evidence.slice(0, 1).map((ev, k) => (
+        <blockquote key={k} className="quote small">
+          You wrote: “{ev.quote}”
+          <button className="link small" onClick={() => onOpenEntry(ev.entryId)}>
+            {shortDate(ev.date)}
+          </button>
+        </blockquote>
+      ))}
+      {e.why && <p className="muted small">{e.why}</p>}
+      {e.sources.length > 0 && (
+        <ul className="echo-sources small">
+          {e.sources.map((s) => (
+            <li key={s.url}>
+              <a href={s.url} target="_blank" rel="noreferrer">
+                {s.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {mine ? (
+        <p className="small">Logged as your own idea. The echo is kept as prior art.</p>
+      ) : (
+        <div className="row">
+          <a className="btn small" href={`https://claude.ai/new?q=${encodeURIComponent(exploreQuestion(i))}`} target="_blank" rel="noreferrer">
+            Explore
+          </a>
+          <button className="btn small" onClick={() => void setInsightStatus(db, i.id, 'mine')}>
+            Mine
+          </button>
+          <button className="btn btn-quiet small" onClick={() => void setInsightStatus(db, i.id, 'dismissed')}>
+            Dismiss
+          </button>
+        </div>
+      )}
+    </li>
   );
 }
 

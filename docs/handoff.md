@@ -107,7 +107,8 @@ Each step is one feature on its own branch, with tests and a plain-English pull 
 ### 6. Claude by file, no API (LOOP-1, PRM-1, ECHO-1). Built 8 Dec
 - The owner decided not to pay for API use (8 Dec 2026). Instead, Map → **Update with Claude**: **Save for Claude** makes one file (`daybook-for-claude-<date>.md`) with the ready-made prompt ([src/insights/analyst.ts](../src/insights/analyst.ts), v2) and the data; he drops it into Claude; Claude replies with `daybook-reply.json` or the same JSON as text; **Load Claude's reply file** (or paste) brings it back. Code: [src/insights/exchange.ts](../src/insights/exchange.ts), [src/insights/loop.ts](../src/insights/loop.ts).
 - The reply is what the app runs on until the next round trip: each prompt lands on the day Claude planned (from `freeDays`, never a past or taken day), each carries a question back shown on Reflect, and map changes wait for approval. Every quote is checked word for word.
-- Not yet: echo cards with Explore, Mine or Dismiss, and "One thing you noticed" on Close. Both can come from the same reply in a later analyst version.
+- Analyst v3 (8 Dec): echoes (ECHO-2) with a verified quote and https sources, shown on Map with Explore (opens claude.ai with a ready question), Mine (logged as your idea) and Dismiss. Close shows "One thing you noticed": the newest pattern from the last update, with your words.
+- Settings regrouped (8 Dec): Your morning, Keeping your writing safe, Prompts, This phone; each item has one plain line on what it does.
 
 ### 7. The remaining new ideas (NOTIF, RIT, UX-3). Built 8 Dec
 - Yesterday's thread (a line from yesterday's page, with yesterday's intention, under the prompt), Intention for the day (on Today until 6 pm), Gentle return (after 3+ days away: "Welcome back", a light prompt, 10 min preselected, no counts), Paper-first mornings ("On paper today": Write becomes a quiet timer; it counts as a written morning; no scan, as Scan was dropped).

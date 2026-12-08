@@ -20,6 +20,8 @@ export interface SyncState {
   email: string | null;
   lastSyncAt: number | null;
   error: string | null;
+  /** Opened from a "set your password" email: show the form to choose one. */
+  recovery?: boolean;
 }
 
 let state: SyncState = {
@@ -61,9 +63,9 @@ export function startSync(): void {
   if (started || !supabase) return;
   started = true;
   void db.meta.get('lastSyncAt').then((m) => set({ lastSyncAt: typeof m?.value === 'number' ? m.value : null }));
-  supabase.auth.onAuthStateChange((_event, s) => {
+  supabase.auth.onAuthStateChange((event, s) => {
     session = s;
-    set({ status: s ? 'idle' : 'signed-out', email: s?.user.email ?? null });
+    set({ status: s ? 'idle' : 'signed-out', email: s?.user.email ?? null, ...(event === 'PASSWORD_RECOVERY' ? { recovery: true } : {}) });
     if (s) soon(0);
   });
   onLocalChange(() => soon());
@@ -78,21 +80,29 @@ export function startSync(): void {
 }
 
 /**
- * One account, one login (owner, 8 Dec 2026): type your email, get a 6-digit
- * code, type it in. No password to remember, and it works inside the Home
- * Screen app (a magic link would open Safari instead). The first code creates
- * the account.
+ * One account, one login (owner, 8 Dec 2026): email and password, typed in
+ * the Home Screen app itself. (A code by email needs custom email settings on
+ * Supabase's free plan, and a sign-in link would open Safari, not the app.)
  */
-export async function sendCode(email: string): Promise<void> {
+export async function signIn(email: string, password: string): Promise<void> {
   if (!supabase) throw new Error('Daybook’s server isn’t connected yet.');
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-  if (error) throw new Error(/rate|seconds/i.test(error.message) ? 'A code was sent a moment ago. Check your email, or try again in a minute.' : error.message);
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(error.message === 'Invalid login credentials' ? 'That email and password don’t match. You can set a new password below.' : error.message);
 }
 
-export async function verifyCode(email: string, code: string): Promise<void> {
+/** Emails a link to choose a new password. The link opens Daybook (in Safari), which shows the form. */
+export async function sendPasswordLink(email: string, appUrl: string): Promise<void> {
   if (!supabase) throw new Error('Daybook’s server isn’t connected yet.');
-  const { error } = await supabase.auth.verifyOtp({ email, token: code.replace(/\s/g, ''), type: 'email' });
-  if (error) throw new Error(/expired|invalid/i.test(error.message) ? 'That code didn’t work. Check it, or ask for a new one.' : error.message);
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: appUrl });
+  if (error) throw new Error(/rate|seconds/i.test(error.message) ? 'An email was sent a moment ago. Check your inbox, or try again in a minute.' : error.message);
+}
+
+export async function choosePassword(password: string): Promise<void> {
+  if (!supabase) throw new Error('Daybook’s server isn’t connected yet.');
+  if (password.length < 8) throw new Error('Use at least 8 characters.');
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw new Error(error.message);
+  set({ recovery: false });
 }
 
 export async function signOut(): Promise<void> {

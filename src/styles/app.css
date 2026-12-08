@@ -878,6 +878,11 @@ p {
   stroke-dashoffset: 0;
   transition: stroke-dashoffset var(--dur-hold) linear;
 }
+/* Complete: the ring stays a full circle while the iris opens from its inner edge. */
+.hold[data-done] .hold-fill {
+  stroke-dashoffset: 0;
+  transition: none;
+}
 .hold-button {
   position: absolute;
   inset: 15.5%;

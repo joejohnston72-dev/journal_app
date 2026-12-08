@@ -7,6 +7,12 @@
 /** Matches --dur-hold in tokens.css. */
 export const HOLD_MS = 1500;
 
+/** The ring's inner edge as a share of the hold circle's width (r 112, stroke 3, in a 232 box). The iris opens from here. */
+export const RING_INNER = 110.5 / 232;
+
+/** A short beat with the ring complete before the iris opens, so the full circle reads. */
+export const IRIS_BEAT_MS = 220;
+
 export interface HoldTimers {
   set: (fn: () => void, ms: number) => unknown;
   clear: (handle: unknown) => void;

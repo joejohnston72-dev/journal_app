@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { strike, unlockAudio } from '../session/bell';
-import { HoldGesture } from './hold';
+import { HoldGesture, IRIS_BEAT_MS, RING_INNER } from './hold';
+import { reducedMotion } from './motion';
 
 export interface IrisOrigin {
   x: number;
@@ -20,25 +21,37 @@ interface Props {
 
 /**
  * UX-4: the still pool on Today. Hold, and the ring fills (1.5 s); let go
- * early and it drains. Full, and the page opens like an iris from here.
+ * early and it drains. Once the ring is a complete circle it holds for a beat,
+ * then its inner edge widens to full screen like an iris, revealing the next
+ * page through it (owner's spec, 8 Dec 2026).
  */
 export function HoldToBegin({ label, onBegin, small, children }: Props) {
-  const ref = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const [holding, setHolding] = useState(false);
+  const [done, setDone] = useState(false);
+  const beat = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const begin = useRef(onBegin);
   begin.current = onBegin;
   const [gesture] = useState(
     () =>
       new HoldGesture(() => {
         setHolding(false);
+        setDone(true);
         // The bowl strikes as the ring completes (Showcase 1, screen 2).
         strike('start');
         const b = ref.current?.getBoundingClientRect();
-        begin.current(b ? { x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width / 2 } : { x: innerWidth / 2, y: innerHeight / 2, r: 80 });
+        const origin = b ? { x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width * RING_INNER } : { x: innerWidth / 2, y: innerHeight / 2, r: 100 };
+        beat.current = setTimeout(() => begin.current(origin), reducedMotion() ? 0 : IRIS_BEAT_MS);
       }),
   );
   // Coming back to Today later: ready to hold again.
-  useEffect(() => () => gesture.reset(), [gesture]);
+  useEffect(
+    () => () => {
+      clearTimeout(beat.current);
+      gesture.reset();
+    },
+    [gesture],
+  );
 
   const press = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
@@ -54,14 +67,13 @@ export function HoldToBegin({ label, onBegin, small, children }: Props) {
   };
 
   return (
-    <div className={small ? 'hold hold-small' : 'hold'} data-holding={holding || undefined}>
+    <div ref={ref} className={small ? 'hold hold-small' : 'hold'} data-holding={holding || undefined} data-done={done || undefined}>
       <svg className="hold-ring" viewBox="0 0 232 232" aria-hidden="true">
         <circle cx="116" cy="116" r="112" className="hold-track" />
         <circle cx="116" cy="116" r="112" className="hold-fill" pathLength={100} />
         <circle cx="116" cy="116" r="96" className="hold-halo" />
       </svg>
       <button
-        ref={ref}
         className="hold-button"
         onPointerDown={press}
         onPointerUp={release}

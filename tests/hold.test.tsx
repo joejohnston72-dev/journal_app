@@ -76,3 +76,15 @@ describe('iris opening (UX-4)', () => {
     expect(reduce).toMatch(/--dur-iris:\s*0ms/);
   });
 });
+
+describe('ring, then iris (owner spec, 8 Dec)', () => {
+  it('the iris opens from the ring’s inner edge, after the ring shows complete', async () => {
+    const { RING_INNER, IRIS_BEAT_MS } = await import('../src/ui/hold');
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync(new URL('../src/styles/app.css', import.meta.url), 'utf8');
+    expect(RING_INNER * 232).toBeCloseTo(110.5);
+    expect(IRIS_BEAT_MS).toBeGreaterThan(0);
+    expect(IRIS_BEAT_MS).toBeLessThan(400);
+    expect(css).toMatch(/\.hold\[data-done\] \.hold-fill\s*\{\s*stroke-dashoffset:\s*0;/);
+  });
+});

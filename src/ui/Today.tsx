@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Prompt } from '../db/schema';
 import { longDate } from '../lib/format';
-import { getStreak } from '../progress/streaks';
+import { getStreak, writtenDays } from '../progress/streaks';
+import { isGentleReturn, todaysIntention } from '../session/record';
+import { lighterPrompt } from '../prompts/starter';
 import { DotArc } from './DotArc';
 import { HoldToBegin, type IrisOrigin } from './HoldToBegin';
 import { LENGTHS, savedLength, saveLength, type Length } from '../session/plan';
@@ -16,7 +18,7 @@ interface Props {
   /** UX-4: Settings lives behind a button at the top of Today. */
   onSettings: () => void;
   /** RIT-1: Hold to begin starts the morning session. */
-  onBegin: (opts: { iris: IrisOrigin; length: Length }) => void;
+  onBegin: (opts: { iris: IrisOrigin; length: Length; gentle?: { text: string } }) => void;
 }
 
 export function Today({ onUpdateMap, onSettings, onBegin }: Props) {
@@ -34,9 +36,16 @@ export function Today({ onUpdateMap, onSettings, onBegin }: Props) {
   const served = useLiveQuery(() => (servedId ? db.prompts.get(servedId) : undefined), [servedId]);
   const streak = useLiveQuery(() => getStreak(db, new Date()), [day]);
   const loop = useLiveQuery(() => loopStatus(db, new Date()), [day]);
+  const intention = useLiveQuery(() => todaysIntention(db, new Date()), [day]);
+  // Gentle return: after a few days away, a light prompt and a short session. No counts, anywhere.
+  const gentle = useLiveQuery(async () => isGentleReturn(await writtenDays(db), day), [day]);
+  const [chosen, setChosen] = useState(false);
+  useEffect(() => {
+    if (gentle && !chosen) setLength(10);
+  }, [gentle, chosen]);
 
   if (servedId === undefined) return <main className="screen" />;
-  const text = served?.text ?? fallbackPrompt(now);
+  const text = gentle ? lighterPrompt(now) : (served?.text ?? fallbackPrompt(now));
 
   return (
     <main className="screen today">
@@ -47,21 +56,22 @@ export function Today({ onUpdateMap, onSettings, onBegin }: Props) {
         </button>
       </div>
       {notice && <p className="notice small">{notice}</p>}
+      {intention && <p className="today-intention">Today I’ll {intention.replace(/^today i[’']ll\s*/i, '')}</p>}
       <section className="letter" aria-label="Today’s prompt">
-        <p className="letter-salutation">A question for this morning,</p>
+        <p className="letter-salutation">{gentle ? 'Welcome back. Something light,' : 'A question for this morning,'}</p>
         <p className="letter-text">{text}</p>
-        {served?.why && <p className="letter-why">— {served.why}</p>}
+        {!gentle && served?.why && <p className="letter-why">— {served.why}</p>}
       </section>
       <div className="today-begin">
-        <HoldToBegin label="Hold to begin" onBegin={(iris) => onBegin({ iris, length })}>
+        <HoldToBegin label="Hold to begin" onBegin={(iris) => onBegin({ iris, length, gentle: gentle ? { text } : undefined })}>
           <span className="length-in-circle" aria-hidden="true">
             {length} min
           </span>
         </HoldToBegin>
-        <LengthChips value={length} onChange={(n) => (setLength(n), saveLength(n))} />
+        <LengthChips value={length} onChange={(n) => (setChosen(true), setLength(n), saveLength(n))} />
       </div>
       {streak && <DotArc streak={streak} />}
-      {served && served.status !== 'answered' && (
+      {!gentle && served && served.status !== 'answered' && (
         <button className="btn btn-quiet small not-today" onClick={async () => setServedId((await skipPrompt(db, served.id))?.id ?? null)}>
           Not today
         </button>

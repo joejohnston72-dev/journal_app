@@ -8,6 +8,7 @@ import { chooseTheme, getTheme, THEME_NAMES, type Theme } from '../lib/theme';
 import { exportFeedback, importPrompts, parsePromptText } from '../prompts/library';
 import { GENERATOR_INSTRUCTIONS } from '../prompts/generator';
 import { motionStatus } from './motion';
+import { startLink } from '../session/link';
 
 export function Settings() {
   return (
@@ -17,6 +18,7 @@ export function Settings() {
       <PromptsSection />
       <BackupSection />
       <NotificationSection />
+      <ShortcutSection />
       <AppearanceSection />
       <StorageSection />
     </main>
@@ -171,6 +173,30 @@ function NotificationSection() {
             {perm === 'denied' && <p className="muted small">Notifications are off for this app in iPhone Settings.</p>}
           </>
         )}
+      </div>
+    </>
+  );
+}
+
+/** UX-3: "Start my morning" from the Action Button, Siri or when the alarm stops. */
+function ShortcutSection() {
+  const link = startLink(new URL(import.meta.env.BASE_URL, location.origin).toString());
+  const [copied, setCopied] = useState(false);
+  return (
+    <>
+      <h2>Start my morning</h2>
+      <div className="settings-group small">
+        <p>A Shortcut can open Daybook straight into your session, from the Action Button, Siri, or when your alarm stops. In Shortcuts, add “Open URLs” with this address:</p>
+        <p className="version">{link}</p>
+        <button
+          className="btn small"
+          onClick={async () => {
+            await navigator.clipboard.writeText(link);
+            setCopied(true);
+          }}
+        >
+          {copied ? 'Copied' : 'Copy the address'}
+        </button>
       </div>
     </>
   );

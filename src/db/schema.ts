@@ -122,6 +122,8 @@ export interface Session {
   feeling?: string | null;
   /** Close: one intention for the day. */
   intention?: string | null;
+  /** Paper-first morning: written in the notebook, timed here. Minutes on paper. */
+  paperMinutes?: number;
   completedAt?: number | null;
 }
 

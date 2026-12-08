@@ -23,6 +23,8 @@ export interface LoopStatus {
 }
 
 export function isDue(s: Omit<LoopStatus, 'due'>): boolean {
+  // Running out of planned prompts is always worth a refresh, even with nothing new written (owner, 8 Dec 2026).
+  if (s.promptDaysLeft <= LOW_PROMPT_DAYS) return true;
   if (s.waiting === 0) return false;
   return s.waiting >= DUE_ENTRIES || s.promptDaysLeft <= LOW_PROMPT_DAYS || s.daysSinceRun === null || s.daysSinceRun >= DUE_DAYS;
 }
@@ -42,4 +44,15 @@ export async function loopStatus(db: JournalDB, now = new Date()): Promise<LoopS
     daysSinceRun: last ? Math.floor((now.getTime() - last.createdAt) / 86_400_000) : null,
   };
   return { ...base, due: isDue(base) };
+}
+
+/** The one line Today shows when a refresh would help. Calm, no counts to chase. */
+export function refreshLine(s: LoopStatus, now = new Date()): string {
+  if (s.promptDaysLeft === 0) return 'Your planned prompts have run out. Time to refresh with Claude.';
+  if (s.promptDaysLeft <= LOW_PROMPT_DAYS && s.plannedUntil) {
+    const until = new Date(s.plannedUntil + 'T12:00');
+    const day = s.plannedUntil === localDay(now) ? 'today' : `on ${until.toLocaleDateString(undefined, { weekday: 'long' })}`;
+    return `Your planned prompts run out ${day}. Time to refresh with Claude.`;
+  }
+  return `${s.waiting} new ${s.waiting === 1 ? 'entry' : 'entries'} for Claude to read. Time to refresh.`;
 }

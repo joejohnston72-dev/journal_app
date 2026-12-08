@@ -8,20 +8,20 @@ import { lighterPrompt } from '../prompts/starter';
 import { DotArc } from './DotArc';
 import { HoldToBegin, type IrisOrigin } from './HoldToBegin';
 import { LENGTHS, savedLength, saveLength, type Length } from '../session/plan';
-import { loopStatus, type LoopStatus } from '../insights/due';
+import { loopStatus, refreshLine, type LoopStatus } from '../insights/due';
 import { Icon } from './icons';
 import { fallbackPrompt, localDay, ratePrompt, skipPrompt, todaysPrompt } from '../prompts/library';
 
 interface Props {
-  /** Opens the Map tab, where the copy-and-paste update with Claude lives. */
-  onUpdateMap: () => void;
+  /** Opens the step-by-step Refresh with Claude. */
+  onRefresh: () => void;
   /** UX-4: Settings lives behind a button at the top of Today. */
   onSettings: () => void;
   /** RIT-1: Hold to begin starts the morning session. */
   onBegin: (opts: { iris: IrisOrigin; length: Length; gentle?: { text: string } }) => void;
 }
 
-export function Today({ onUpdateMap, onSettings, onBegin }: Props) {
+export function Today({ onRefresh, onSettings, onBegin }: Props) {
   const now = new Date();
   const day = localDay(now);
   const [servedId, setServedId] = useState<string | null | undefined>(undefined);
@@ -76,7 +76,7 @@ export function Today({ onUpdateMap, onSettings, onBegin }: Props) {
           Not today
         </button>
       )}
-      {loop?.due && <LoopNudge loop={loop} onOpen={onUpdateMap} />}
+      {loop?.due && <RefreshNotice loop={loop} onOpen={onRefresh} />}
     </main>
   );
 }
@@ -98,15 +98,11 @@ export function LengthChips({ value, onChange }: { value: Length; onChange: (n: 
   );
 }
 
-/** LOOP-1: a quiet nudge to run the map update, which also plans the next prompts. Never a badge. */
-function LoopNudge({ loop, onOpen }: { loop: LoopStatus; onOpen: () => void }) {
-  const until = loop.plannedUntil
-    ? new Date(loop.plannedUntil + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })
-    : null;
+/** LOOP-1: one quiet line when prompts run low or there's plenty new for Claude. Never a badge. */
+function RefreshNotice({ loop, onOpen }: { loop: LoopStatus; onOpen: () => void }) {
   return (
     <button className="today-nudge" onClick={onOpen}>
-      {loop.waiting} {loop.waiting === 1 ? 'entry' : 'entries'} since your map last updated
-      {until ? ` · prompts planned until ${until}` : ' · no prompts planned yet'}. <span className="today-nudge-go">Update with Claude</span>
+      {refreshLine(loop)} <span className="today-nudge-go">Start</span>
     </button>
   );
 }

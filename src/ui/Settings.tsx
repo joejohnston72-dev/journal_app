@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { exportSnapshot, restoreSnapshot, snapshotFileName } from '../backup/snapshot';
-import { sendCode, signOut, syncNow, useSyncState, verifyCode } from '../sync/controller';
+import { sendPasswordLink, signIn, signOut, syncNow, useSyncState } from '../sync/controller';
 import { timeAgo } from '../lib/format';
 import { chooseTheme, getTheme, THEME_NAMES, type Theme } from '../lib/theme';
 import { exportFeedback, importPrompts, parsePromptText } from '../prompts/library';
@@ -59,13 +59,13 @@ function Item({ title, desc, children }: { title: string; desc: string; children
   );
 }
 
-/** One account, one login: your email and a 6-digit code (owner, 8 Dec 2026). */
+/** One account, one login: your email and password (owner, 8 Dec 2026). */
 function AccountSection() {
   const s = useSyncState();
   const unsynced = useLiveQuery(() => db.entries.where('dirty').equals(1).count(), []);
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
+  const [password, setPassword] = useState('');
+  const [forgot, setForgot] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -86,49 +86,48 @@ function AccountSection() {
 
   if (s.status === 'signed-out')
     return (
-      <Item title="Your account" desc="Sign in with your email. It backs up your writing and sends your morning reminder.">
-        {!sent ? (
+      <Item title="Your account" desc="Sign in with your email and password. It backs up your writing and sends your morning reminder.">
+        {!forgot ? (
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              void run(async () => {
-                await sendCode(email.trim());
-                setSent(true);
-              });
+              void run(() => signIn(email.trim(), password));
             }}
           >
-            <input className="field" type="email" autoComplete="email" placeholder="Your email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            <button className="btn btn-primary" disabled={busy}>
-              {busy ? 'Sending…' : 'Email me a code'}
-            </button>
+            <input className="field" type="email" autoComplete="username" placeholder="Your email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input className="field" type="password" autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <div className="row">
+              <button className="btn btn-primary" disabled={busy}>
+                {busy ? 'Signing in…' : 'Sign in'}
+              </button>
+              <button type="button" className="btn btn-quiet small" onClick={() => (setForgot(true), setMsg(null))}>
+                Forgot or never set a password?
+              </button>
+            </div>
           </form>
         ) : (
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              void run(() => verifyCode(email.trim(), code));
+              void run(async () => {
+                await sendPasswordLink(email.trim(), new URL(import.meta.env.BASE_URL, location.origin).toString());
+                setMsg('Sent. Open the email and tap the link, choose a password there, then come back here and sign in.');
+              });
             }}
           >
-            <p className="settings-note">We sent a 6-digit code to {email}. Type it here.</p>
-            <input className="field" inputMode="numeric" autoComplete="one-time-code" placeholder="123456" value={code} onChange={(e) => setCode(e.target.value)} required />
+            <p className="settings-note">We’ll email you a link to choose a password.</p>
+            <input className="field" type="email" autoComplete="email" placeholder="Your email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             <div className="row">
               <button className="btn btn-primary" disabled={busy}>
-                {busy ? 'Signing in…' : 'Sign in'}
+                {busy ? 'Sending…' : 'Email me the link'}
               </button>
-              <button
-                type="button"
-                className="btn btn-quiet small"
-                onClick={() => {
-                  setSent(false);
-                  setCode('');
-                }}
-              >
-                Use a different email
+              <button type="button" className="btn btn-quiet small" onClick={() => (setForgot(false), setMsg(null))}>
+                Back to sign in
               </button>
             </div>
           </form>
         )}
-        {msg && <p className="marker small">{msg}</p>}
+        {msg && <p className="small">{msg}</p>}
       </Item>
     );
 

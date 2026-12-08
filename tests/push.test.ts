@@ -48,10 +48,10 @@ describe('morning reminder by Web Push (NOTIF-1)', () => {
 });
 
 describe('one login, no keys in sight (owner, 8 Dec 2026)', () => {
-  it('Settings asks only for an email and a code, and never shows keys or passwords', async () => {
+  it('Settings asks only for your email and password, with a way to set one, and never shows keys', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(new URL('../src/ui/Settings.tsx', import.meta.url), 'utf8');
-    expect(src).toContain('Email me a code');
-    expect(src).not.toMatch(/VAPID|reminder keys|type="password"|private key/i);
+    expect(src).toContain('Forgot or never set a password?');
+    expect(src).not.toMatch(/VAPID|reminder keys|private key/i);
   });
 });

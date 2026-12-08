@@ -17,6 +17,7 @@ import { Icon } from './ui/icons';
 import { QuickAdd } from './ui/QuickAdd';
 import { CAPTURES, type Capture } from './ui/quickMenu';
 import { Iris } from './ui/Iris';
+import { ChoosePassword } from './ui/ChoosePassword';
 import { tabDirection, withTransition } from './ui/motion';
 import type { IrisOrigin } from './ui/HoldToBegin';
 
@@ -123,6 +124,7 @@ export function App() {
           <SessionScreen sessionId={session.id} length={session.length} prompt={session.prompt} onExit={() => withTransition(() => setSession(null), 'down')} />
         </Iris>
       )}
+      <ChoosePassword />
       {reflecting && <Reflect entryId={reflecting.entryId} promptId={reflecting.promptId} onDone={() => withTransition(() => setReflecting(null), 'down')} />}
     </div>
   );

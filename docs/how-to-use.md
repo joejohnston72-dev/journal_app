@@ -65,16 +65,8 @@ To check on your iPhone: whether the Shortcut opens the Home Screen app or Safar
 
 ## Your account and the morning reminder
 
-**Signing in.** Settings → Your account: type your email, tap **Email me a code**, and type the 6-digit code from the email. That's your one login. It backs up your writing and lets the server send your reminder.
+**Signing in.** Settings → Your account: your email and password. If you don't know the password, tap **Forgot or never set a password?** and then **Email me the link**. The link opens in Safari, where you choose a password. Then open Daybook from your Home Screen and sign in with it. You only do this once.
 
 **The reminder.** Settings → Morning reminder: flip the switch and pick a time. Daybook must be opened from your Home Screen for iPhone to allow notifications.
 
-Everything else (the reminder keys, the scheduler, the database) lives on the server and was set up for you. Details for whoever maintains it: the sender is [supabase/functions/send-reminders](../supabase/functions/send-reminders), its keys are in Supabase Vault (read by `daybook_push_config`, service role only), and pg_cron calls it every 5 minutes with the `x-cron-secret` header.
-
-**One-time Supabase setting for the code email:** Authentication → Emails → Magic Link. Set the message body to:
-
-```
-<h2>Your Daybook code</h2>
-<p>Type this code in Daybook to sign in: <strong>{{ .Token }}</strong></p>
-<p>It works for one hour. If you didn't ask for it, ignore this email.</p>
-```
+Everything else (the reminder keys, the scheduler, the database) lives on the server and was set up for you. Details for whoever maintains it: the sender is [supabase/functions/send-reminders](../supabase/functions/send-reminders), its keys are in Supabase Vault (read by `daybook_push_config`, service role only), and pg_cron calls it every 5 minutes with the `x-cron-secret` header. Sign-in is email and password because Supabase's free plan won't let the email template carry a code, and a sign-in link would open Safari rather than the app.

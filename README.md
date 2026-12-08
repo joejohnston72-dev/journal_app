@@ -39,7 +39,7 @@ npm run build
 2. **SQL Editor** → paste and run `supabase/migrations/20261120000000_init.sql`. It grants table access explicitly (new projects no longer expose tables automatically).
 3. **Authentication → Users → Add user → Create new user**: your email, a strong password (save it in your password manager), tick **Auto Confirm User**.
 4. **Authentication → Sign In / Providers**: turn **off** “Allow new users to sign up”. Leave the Email provider on.
-5. **Project Settings → API Keys**: copy the Project URL and the **publishable** key (`sb_publishable_…`) into repo **Settings → Secrets and variables → Actions → Variables** as `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Never the secret key.
+5. **Project Settings → API Keys**: copy the Project URL and the **publishable** key (`sb_publishable_…`) into repo **Settings → Secrets and variables → Actions → Variables** as `SUPABASE_URL2` and `SUPABASE_ANON_KEY2` (the plain names are used by another project). Never the secret key.
 6. Re-run the Deploy workflow. In the app: Settings → Server backup → sign in with that email and password (once per device).
 
 Sign-in is email + password for now, so no email is ever sent and no custom SMTP is needed. Passkeys (Face ID) replace it in P1.

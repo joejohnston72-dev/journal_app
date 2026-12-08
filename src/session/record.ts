@@ -32,7 +32,7 @@ export async function startMorning(db: JournalDB, opts: { promptId: string | nul
   return row;
 }
 
-type Progress = Partial<Pick<Session, 'entryId' | 'rating' | 'note' | 'sitSeconds' | 'guided' | 'words' | 'feeling' | 'intention' | 'completedAt'>> & { stage?: Stage };
+type Progress = Partial<Pick<Session, 'entryId' | 'rating' | 'note' | 'sitSeconds' | 'guided' | 'words' | 'feeling' | 'intention' | 'completedAt' | 'paperMinutes'>> & { stage?: Stage };
 
 export async function updateMorning(db: JournalDB, id: string, patch: Progress): Promise<void> {
   await db.sessions.update(id, patch);
@@ -44,6 +44,39 @@ export async function yesterdaysIntention(db: JournalDB, now = new Date()): Prom
   const rows = await db.sessions.where('date').equals(localDay(y)).toArray();
   const withIntention = rows.filter((r) => r.intention?.trim()).sort((a, b) => b.createdAt - a.createdAt);
   return withIntention[0]?.intention?.trim() ?? null;
+}
+
+/** Yesterday's thread: one line you wrote yesterday, to pick up from. Never from the bin. */
+export async function yesterdaysLine(db: JournalDB, now = new Date()): Promise<string | null> {
+  const y = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12));
+  let best: Entry | null = null;
+  await db.entries.each((e) => {
+    if (e.deletedAt || !e.body.trim() || localDay(new Date(e.originalDate)) !== y) return;
+    if (!best || e.updatedAt > best.updatedAt) best = e;
+  });
+  const line = best ? excerpt((best as Entry).body) : '';
+  return line || null;
+}
+
+/** Intention for the day: set at Close, shown on Today until the evening (no evening check-in). */
+export const INTENTION_UNTIL_HOUR = 18;
+export async function todaysIntention(db: JournalDB, now = new Date()): Promise<string | null> {
+  if (now.getHours() >= INTENTION_UNTIL_HOUR) return null;
+  const rows = await db.sessions.where('date').equals(localDay(now)).toArray();
+  const set = rows.filter((r) => r.intention?.trim()).sort((a, b) => b.createdAt - a.createdAt);
+  return set[0]?.intention?.trim() ?? null;
+}
+
+/**
+ * Gentle return: after 3 or more days away, a lighter way back in. Never a
+ * count of days missed, anywhere; this only answers yes or no.
+ */
+export const RETURN_AFTER_DAYS = 3;
+export function isGentleReturn(days: Set<string>, today: string): boolean {
+  if (days.has(today) || days.size === 0) return false;
+  const [y, m, d] = today.split('-').map(Number);
+  for (let i = 1; i <= RETURN_AFTER_DAYS; i++) if (days.has(localDay(new Date(y!, m! - 1, d! - i, 12)))) return false;
+  return true;
 }
 
 export interface OnThisDay {

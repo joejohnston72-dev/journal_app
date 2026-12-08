@@ -1663,3 +1663,22 @@ html[data-holding] * {
   margin: 0;
   width: 100%;
 }
+
+/* Paper-first mornings */
+.paper-time {
+  margin: auto 0;
+  text-align: center;
+}
+.paper-time p {
+  margin: 0;
+}
+.center-self {
+  align-self: center;
+}
+/* Intention for the day, on Today until the evening */
+.today-intention {
+  margin: var(--s3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-soft);
+  font-style: italic;
+}

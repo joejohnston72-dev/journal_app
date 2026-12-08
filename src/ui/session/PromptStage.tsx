@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
-import { onThisDay, yesterdaysIntention } from '../../session/record';
+import { onThisDay, yesterdaysIntention, yesterdaysLine } from '../../session/record';
 
 export interface ShownPrompt {
   id: string | null;
@@ -14,9 +14,10 @@ export interface ShownPrompt {
  * offers a gentler one. Yesterday's intention and On this day sit beneath
  * the letter (they lived on Arrive, removed 8 Dec 2026).
  */
-export function PromptStage({ prompt, onWrite, onNotToday, onSwap, onLighter }: { prompt: ShownPrompt; onWrite: () => void; onNotToday: () => void; onSwap?: () => void; onLighter: () => void }) {
+export function PromptStage({ prompt, onWrite, onNotToday, onSwap, onLighter, onPaper }: { prompt: ShownPrompt; onWrite: () => void; onNotToday: () => void; onSwap?: () => void; onLighter: () => void; onPaper?: () => void }) {
   const intention = useLiveQuery(() => yesterdaysIntention(db), []);
   const otd = useLiveQuery(() => onThisDay(db), []);
+  const thread = useLiveQuery(() => yesterdaysLine(db), []);
   return (
     <div className="stage">
       <section className="letter" aria-label="Today’s prompt">
@@ -24,10 +25,20 @@ export function PromptStage({ prompt, onWrite, onNotToday, onSwap, onLighter }: 
         <p className="letter-text">{prompt.text}</p>
         {prompt.why && <p className="letter-why">— {prompt.why}</p>}
       </section>
-      {intention && (
-        <section className="card quiet-card">
-          <p className="eyebrow-caps">Yesterday you set out to</p>
-          <p className="serif-line">{intention}</p>
+      {(intention || thread) && (
+        <section className="card quiet-card" aria-label="Yesterday’s thread">
+          {intention && (
+            <>
+              <p className="eyebrow-caps">Yesterday you set out to</p>
+              <p className="serif-line">{intention}</p>
+            </>
+          )}
+          {thread && (
+            <>
+              <p className="eyebrow-caps">Yesterday you wrote</p>
+              <p className="serif-line">“{thread}”</p>
+            </>
+          )}
         </section>
       )}
       {otd && (
@@ -52,6 +63,11 @@ export function PromptStage({ prompt, onWrite, onNotToday, onSwap, onLighter }: 
             Lighter
           </button>
         </div>
+        {onPaper && (
+          <button className="btn btn-quiet small center-self" onClick={onPaper}>
+            On paper today
+          </button>
+        )}
       </div>
     </div>
   );

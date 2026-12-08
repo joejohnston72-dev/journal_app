@@ -13,6 +13,7 @@ import { withTransition } from '../motion';
 import { CloseStage } from './CloseStage';
 import { Meditate } from './Meditate';
 import { PromptStage, type ShownPrompt } from './PromptStage';
+import { PaperStage } from './PaperStage';
 import { StageBar } from './StageBar';
 import { useNow } from './useNow';
 
@@ -37,6 +38,7 @@ export function SessionScreen({ sessionId, length, prompt: first, onExit }: Prop
   const [entryId, setEntryId] = useState<string | undefined>();
   const [words, setWords] = useState(0);
   const [sitSeconds, setSitSeconds] = useState(0);
+  const [paper, setPaper] = useState(false);
   const wordsBefore = useRef(0);
 
   const go = useCallback(
@@ -73,6 +75,23 @@ export function SessionScreen({ sessionId, length, prompt: first, onExit }: Prop
 
   const head = (detail?: string, skip = true) => <StageBar stage={stage} progress={progress} detail={detail} onLeave={onExit} onSkip={skip ? next : undefined} />;
 
+  if (stage === 'write' && paper) {
+    return (
+      <div className="session" role="dialog" aria-label="Morning session: writing on paper">
+        {head()}
+        <PaperStage
+          minutes={plan.write}
+          prompt={prompt.text}
+          onProgress={setProgress}
+          onDone={async (mins) => {
+            await updateMorning(db, sessionId, { paperMinutes: Math.max(1, mins) });
+            go('meditate');
+          }}
+        />
+      </div>
+    );
+  }
+
   if (stage === 'write') {
     return (
       <WriteStage
@@ -100,6 +119,10 @@ export function SessionScreen({ sessionId, length, prompt: first, onExit }: Prop
             prompt={prompt}
             onWrite={() => void startWriting()}
             onNotToday={() => go('meditate')}
+            onPaper={() => {
+              setPaper(true);
+              go('write');
+            }}
             onSwap={
               prompt.id
                 ? async () => {

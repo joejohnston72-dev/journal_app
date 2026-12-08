@@ -43,3 +43,16 @@ This is to check on your phone (brief, RIT-2: "to verify in P3"). One working ex
 ## Still to come
 
 The morning reminder, the Action Button Shortcut and "One thing you noticed" on Close arrive in later steps (see the [handoff](https://github.com/joejohnston72-dev/journal_app/blob/main/docs/handoff.md)).
+
+## Updating with Claude (no API, no cost)
+
+1. Open **Map** and tap **Save for Claude**. Choose Claude in the share sheet, or save the file to Files and attach it in a Claude chat.
+2. Send it. The file already holds the instructions, so you don't need to type anything.
+3. Claude replies with a file called `daybook-reply.json`, or with the JSON as text.
+4. Back in Daybook (Map), tap **Load Claude's reply file**, or paste the reply and tap **Add to Daybook**.
+
+The reply plans your next week of prompts onto the calendar, adds a question back that you'll see after writing, and suggests map changes for you to approve. Anything Claude quotes that isn't word for word in your entries is left out.
+
+## Smooth screen changes
+
+Settings → This phone says whether they're on. If it says **Reduce Motion is on**, screens cross-fade rather than slide; turn it off in iPhone Settings → Accessibility → Motion → Reduce Motion if you want the slides. If it says Safari can't do them, the iPhone needs iOS 18 or later.

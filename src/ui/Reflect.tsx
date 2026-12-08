@@ -32,6 +32,12 @@ export function Reflect({ entryId, promptId, onDone, sessionId }: Props) {
 
   const body = (
     <>
+          {prompt?.followUp && (
+            <section className="letter follow-up" aria-label="A question back">
+              <p className="letter-salutation">A question back, from your last Claude update,</p>
+              <p className="letter-text">{prompt.followUp}</p>
+            </section>
+          )}
           <h2>How was this session?</h2>
           <div className="row" role="radiogroup" aria-label="Session rating">
             {LABELS.map((l, i) => (
@@ -40,7 +46,7 @@ export function Reflect({ entryId, promptId, onDone, sessionId }: Props) {
               </button>
             ))}
           </div>
-          <textarea className="field" rows={2} placeholder="One line, if you like" value={note} onChange={(e) => setNote(e.target.value)} />
+          <textarea className="field" rows={2} placeholder={prompt?.followUp ? "Answer in a line, if you like" : "One line, if you like"} value={note} onChange={(e) => setNote(e.target.value)} />
           {prompt && (
             <>
               <p className="eyebrow">The prompt</p>

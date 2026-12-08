@@ -11,6 +11,10 @@ import { promptForDay, scheduleUnscheduled, skipDay } from './schedule';
 export interface PromptInput {
   text: string;
   why?: string | null;
+  /** The day Claude planned it for (YYYY-MM-DD). Used if that day is free and not in the past. */
+  day?: string | null;
+  /** One question back for after writing (ECHO-1). */
+  followUp?: string | null;
 }
 
 export function localDay(d = new Date()): string {
@@ -65,6 +69,13 @@ export async function importPrompts(
   return db.transaction('rw', db.prompts, async () => {
     const existing = await db.prompts.toArray();
     const have = new Set(existing.map((p) => norm(p.text)));
+    const today = localDay(new Date(now));
+    const taken = new Set(existing.filter((p) => p.scheduledFor && p.status !== 'archived').map((p) => p.scheduledFor!));
+    const planned = (d: string | null | undefined): string | null => {
+      if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d) || d < today || taken.has(d)) return null;
+      taken.add(d);
+      return d;
+    };
     let order = existing.reduce((m, p) => Math.max(m, p.order), 0);
     const rows: Prompt[] = [];
     for (const it of items) {
@@ -81,11 +92,12 @@ export async function importPrompts(
         order: ++order,
         createdAt: now,
         servedOn: null,
-        scheduledFor: null,
+        scheduledFor: planned(it.day),
         answeredAt: null,
         skipCount: 0,
         rating: null,
         feedback: null,
+        ...(it.followUp ? { followUp: it.followUp.trim() } : {}),
       });
     }
     await db.prompts.bulkAdd(rows);

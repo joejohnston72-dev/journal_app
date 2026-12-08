@@ -101,15 +101,13 @@ Each step is one feature on its own branch, with tests and a plain-English pull 
 - Journal: the Showcase 2 index. Pages and Progress share the Journal tab.
 - Progress: the large dot arc, time and words in plain numbers, the month as quiet dots (Showcase 1, screen 10).
 
-### 5. Quick thought menu and capture types (CAP-2, CAP-4). Menu built 8 Dec with Thought and Link or quote; Voice note, Photo and Scan wait for the owner's choice of services
-- The slide-up menu: Thought, Voice, Scan and others.
-- Voice: the keyboard microphone works now. Keeping the recording and turning it into text on the server needs a transcription service chosen; that's a new supplier, so ask the owner.
-- Scan: the camera takes the photo and Claude reads the handwriting on the server.
+### 5. Quick thought menu (CAP-2, CAP-4). Built and live 8 Dec with Thought and Link or quote
+- Voice transcription, Photo and Scan are dropped (owner, 8 Dec 2026): the iPhone keyboard's own dictation is enough, and no photos are needed.
 
-### 6. Reflect and echoes (ECHO-1, ECHO-2, PRM)
-- One question back; an echo card with sources, and Explore, Mine or Dismiss.
-- "One thing you noticed": a pattern or a quote.
-- AI prompts stored as versioned files with sample inputs and outputs (CLAUDE.md rule 5). Model IDs and token budgets live in one config file (rule 6).
+### 6. Claude by file, no API (LOOP-1, PRM-1, ECHO-1). Built 8 Dec
+- The owner decided not to pay for API use (8 Dec 2026). Instead, Map → **Update with Claude**: **Save for Claude** makes one file (`daybook-for-claude-<date>.md`) with the ready-made prompt ([src/insights/analyst.ts](../src/insights/analyst.ts), v2) and the data; he drops it into Claude; Claude replies with `daybook-reply.json` or the same JSON as text; **Load Claude's reply file** (or paste) brings it back. Code: [src/insights/exchange.ts](../src/insights/exchange.ts), [src/insights/loop.ts](../src/insights/loop.ts).
+- The reply is what the app runs on until the next round trip: each prompt lands on the day Claude planned (from `freeDays`, never a past or taken day), each carries a question back shown on Reflect, and map changes wait for approval. Every quote is checked word for word.
+- Not yet: echo cards with Explore, Mine or Dismiss, and "One thing you noticed" on Close. Both can come from the same reply in a later analyst version.
 
 ### 7. The remaining new ideas (NOTIF, RIT)
 - Morning reminder (Web Push), Action Button Shortcut, Gentle return, Paper-first mornings, Intention for the day, Yesterday's thread.

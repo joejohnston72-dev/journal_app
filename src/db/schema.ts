@@ -88,6 +88,8 @@ export interface Prompt {
   /** Per-prompt feedback (PRM-3): 1 = helpful, -1 = not for me. */
   rating: 1 | -1 | null;
   feedback: string | null;
+  /** ECHO-1: one question back, shown on Reflect after you write to this prompt. From Claude's reply (analyst v2). Unindexed: no schema change. */
+  followUp?: string | null;
   /** Entries this prompt grew out of (PRM-7, LOOP-1). Set by the insights loop. */
   originEntryIds?: string[];
   /** Map nodes this prompt follows up (MAP-4). */

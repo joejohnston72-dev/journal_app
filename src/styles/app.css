@@ -1552,3 +1552,11 @@ html[data-nav='down']::view-transition-old(sheet) {
 .quick-add {
   position: relative;
 }
+
+/* ECHO-1: the question back on Reflect */
+.follow-up {
+  margin: 0 0 var(--s5);
+}
+.follow-up .letter-text {
+  font-size: var(--text-lg);
+}

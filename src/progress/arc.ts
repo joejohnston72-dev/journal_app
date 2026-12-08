@@ -44,3 +44,8 @@ export function arcLine(s: Streak): string {
   if (kept === s.week.length) return 'Every morning this week';
   return `${WORDS[kept]} of the last seven mornings`;
 }
+
+/** What VoiceOver reads for the arc: the line, plus whether today is kept yet. */
+export function arcLabel(s: Streak): string {
+  return `${arcLine(s)}; ${s.writtenToday ? 'today kept' : 'today not yet'}`;
+}

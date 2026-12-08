@@ -3,7 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Prompt } from '../db/schema';
 import { longDate } from '../lib/format';
 import { findTodaysEntry } from '../db/entries';
-import { getStreak, streakLine } from '../progress/streaks';
+import { getStreak } from '../progress/streaks';
+import { DotArc } from './DotArc';
 import { loopStatus, type LoopStatus } from '../insights/due';
 import { Icon } from './icons';
 import { fallbackPrompt, localDay, ratePrompt, skipPrompt, todaysPrompt } from '../prompts/library';
@@ -37,45 +38,33 @@ export function Today({ onWrite, onUpdateMap, onSettings }: Props) {
   const text = served?.text ?? fallbackPrompt(now);
 
   return (
-    <main className="screen">
+    <main className="screen today">
       <div className="today-top">
         <p className="eyebrow">{longDate(now)}</p>
         <button className="icon-btn" aria-label="Settings" onClick={onSettings}>
           <Icon name="settings" size={20} />
         </button>
       </div>
-      <h1>{now.getHours() < 12 ? 'Good morning' : 'Welcome back'}</h1>
-      {streak && (
-        <div className="streak" aria-label={streakLine(streak)}>
-          <span className="streak-dots" aria-hidden="true">
-            {streak.week.map((w) => (
-              <span key={w.day} className="streak-dot" data-written={w.written || undefined} data-today={w.day === day || undefined} />
-            ))}
-          </span>
-          <span className="muted small">{streakLine(streak)}</span>
-        </div>
-      )}
       {notice && <p className="notice small">{notice}</p>}
-      <section className="card" aria-label="Today’s prompt">
-        <p className="eyebrow">Today’s prompt</p>
-        <p className="prompt-text">{text}</p>
-        {served?.why && <p className="muted small">Why this prompt: {served.why}</p>}
+      <section className="letter" aria-label="Today’s prompt">
+        <p className="letter-salutation">A question for this morning,</p>
+        <p className="letter-text">{text}</p>
+        {served?.why && <p className="letter-why">— {served.why}</p>}
+      </section>
+      <div className="today-begin">
         <button
           className="btn btn-primary"
           onClick={() => onWrite({ entryId: todays?.id, prompt: text, promptId: served?.id, capture: true })}
         >
           {todays ? 'Continue writing' : 'Write'}
         </button>
-        {served && served.status !== 'answered' && (
-          <div className="row">
-            <button className="btn btn-quiet small" onClick={async () => setServedId((await skipPrompt(db, served.id))?.id ?? null)}>
-              Skip for today
-            </button>
-          </div>
-        )}
-        {served && <PromptFeedback prompt={served} />}
-      </section>
-      <p className="muted small">Everything you write today stays together on one page.</p>
+      </div>
+      {streak && <DotArc streak={streak} />}
+      {served && served.status !== 'answered' && (
+        <button className="btn btn-quiet small not-today" onClick={async () => setServedId((await skipPrompt(db, served.id))?.id ?? null)}>
+          Not today
+        </button>
+      )}
       {loop?.due && <LoopNudge loop={loop} onOpen={onUpdateMap} />}
     </main>
   );

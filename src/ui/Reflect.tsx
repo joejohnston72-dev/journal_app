@@ -3,31 +3,35 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { markAnswered, recordSession } from '../prompts/library';
 import { PromptFeedback } from './Today';
+import { updateMorning } from '../session/record';
 
 interface Props {
   entryId: string;
   promptId?: string;
   onDone: () => void;
+  /** RIT-1: inside Session mode the rating goes on that session's record, and the stage frame comes from the session. */
+  sessionId?: string;
 }
 
 const LABELS = ['Hard going', 'Meh', 'Okay', 'Good', 'Really good'];
 
 /** Close step (brief → Daily session, step 6): optional session rating + prompt feedback. Skippable, no guilt. */
-export function Reflect({ entryId, promptId, onDone }: Props) {
+export function Reflect({ entryId, promptId, onDone, sessionId }: Props) {
   const prompt = useLiveQuery(() => (promptId ? db.prompts.get(promptId) : undefined), [promptId]);
   const [rating, setRating] = useState<number | null>(null);
   const [note, setNote] = useState('');
 
   const finish = async (save: boolean) => {
     if (promptId) await markAnswered(db, promptId);
-    if (save && (rating !== null || note.trim())) await recordSession(db, { promptId: promptId ?? null, entryId, rating, note });
+    if (save && (rating !== null || note.trim())) {
+      if (sessionId) await updateMorning(db, sessionId, { rating, note: note.trim() || null });
+      else await recordSession(db, { promptId: promptId ?? null, entryId, rating, note });
+    }
     onDone();
   };
 
-  return (
-    <div className="editor" role="dialog" aria-label="How was this session?">
-      <div className="editor-scroll">
-        <div className="editor-inner">
+  const body = (
+    <>
           <h2>How was this session?</h2>
           <div className="row" role="radiogroup" aria-label="Session rating">
             {LABELS.map((l, i) => (
@@ -52,7 +56,13 @@ export function Reflect({ entryId, promptId, onDone }: Props) {
               Skip
             </button>
           </div>
-        </div>
+    </>
+  );
+  if (sessionId) return body;
+  return (
+    <div className="editor" role="dialog" aria-label="How was this session?">
+      <div className="editor-scroll">
+        <div className="editor-inner">{body}</div>
       </div>
     </div>
   );

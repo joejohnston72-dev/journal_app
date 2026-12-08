@@ -32,7 +32,7 @@ export async function startMorning(db: JournalDB, opts: { promptId: string | nul
   return row;
 }
 
-type Progress = Partial<Pick<Session, 'entryId' | 'rating' | 'sitSeconds' | 'guided' | 'words' | 'feeling' | 'intention' | 'completedAt'>> & { stage?: Stage };
+type Progress = Partial<Pick<Session, 'entryId' | 'rating' | 'note' | 'sitSeconds' | 'guided' | 'words' | 'feeling' | 'intention' | 'completedAt'>> & { stage?: Stage };
 
 export async function updateMorning(db: JournalDB, id: string, patch: Progress): Promise<void> {
   await db.sessions.update(id, patch);

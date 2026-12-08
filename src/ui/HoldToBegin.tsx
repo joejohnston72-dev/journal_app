@@ -11,13 +11,15 @@ export interface IrisOrigin {
 interface Props {
   label: string;
   onBegin: (origin: IrisOrigin) => void;
+  /** A smaller circle, e.g. Hold to close. */
+  small?: boolean;
 }
 
 /**
  * UX-4: the still pool on Today. Hold, and the ring fills (1.5 s); let go
  * early and it drains. Full, and the page opens like an iris from here.
  */
-export function HoldToBegin({ label, onBegin }: Props) {
+export function HoldToBegin({ label, onBegin, small }: Props) {
   const ref = useRef<HTMLButtonElement>(null);
   const [holding, setHolding] = useState(false);
   const begin = useRef(onBegin);
@@ -46,7 +48,7 @@ export function HoldToBegin({ label, onBegin }: Props) {
   };
 
   return (
-    <div className="hold" data-holding={holding || undefined}>
+    <div className={small ? 'hold hold-small' : 'hold'} data-holding={holding || undefined}>
       <svg className="hold-ring" viewBox="0 0 232 232" aria-hidden="true">
         <circle cx="116" cy="116" r="112" className="hold-track" />
         <circle cx="116" cy="116" r="112" className="hold-fill" pathLength={100} />

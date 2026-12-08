@@ -7,7 +7,11 @@ import { EntryEditor } from './ui/EntryEditor';
 import { Reflect } from './ui/Reflect';
 import { db } from './db/schema';
 import { findTodaysEntry } from './db/entries';
-import { todaysPrompt } from './prompts/library';
+import { fallbackPrompt, todaysPrompt } from './prompts/library';
+import { startMorning } from './session/record';
+import type { Length } from './session/plan';
+import { SessionScreen } from './ui/session/SessionScreen';
+import type { ShownPrompt } from './ui/session/PromptStage';
 import { Icon } from './ui/icons';
 import { Iris } from './ui/Iris';
 import { tabDirection, withTransition } from './ui/motion';
@@ -26,8 +30,6 @@ interface Editing {
   prompt?: string;
   promptId?: string;
   capture?: boolean;
-  /** Opened by Hold to begin: the page opens like an iris from the button. */
-  iris?: IrisOrigin;
   key: number;
 }
 
@@ -48,11 +50,17 @@ export function App() {
   }, []);
 
   const [reflecting, setReflecting] = useState<{ entryId: string; promptId?: string } | null>(null);
-  const open = (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean; iris?: IrisOrigin }) => {
+  const open = (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean }) => {
     const next = { ...opts, key: Date.now() };
-    // Hold to begin has its own iris opening; every other way in, the page slides up.
-    if (opts.iris) setEditing(next);
-    else withTransition(() => setEditing(next), 'up');
+    withTransition(() => setEditing(next), 'up');
+  };
+
+  // RIT-1: Hold to begin opens the morning session like an iris.
+  const [session, setSession] = useState<{ id: string; length: Length; prompt: ShownPrompt; iris: IrisOrigin } | null>(null);
+  const beginSession = async ({ iris, length }: { iris: IrisOrigin; length: Length }) => {
+    const p = await todaysPrompt(db);
+    const row = await startMorning(db, { promptId: p?.id ?? null, length });
+    setSession({ id: row.id, length, iris, prompt: { id: p?.id ?? null, text: p?.text ?? fallbackPrompt(), why: p?.why ?? null } });
   };
   const closeEditor = (savedEntryId?: string, wrote?: boolean) => {
     // Only sessions started from today's prompt, where something was written, get the close step.
@@ -77,27 +85,33 @@ export function App() {
 
   return (
     <div className="app">
-      {tab === 'today' && <Today onWrite={open} onUpdateMap={() => setTab('map')} onSettings={() => setTab('settings')} />}
-      {tab === 'journal' && <Journal onOpen={(entryId) => open({ entryId })} onWriteToday={() => void writeToday()} />}
-      {tab === 'map' && <MapScreen onOpenEntry={(entryId) => open({ entryId })} />}
-      {tab === 'settings' && <Settings />}
+      {/* Behind a full-screen page or the session, the app can't be reached by Tab or VoiceOver. */}
+      <div className="app-main" inert={Boolean(editing || session || reflecting)}>
+        {tab === 'today' && <Today onUpdateMap={() => setTab('map')} onSettings={() => setTab('settings')} onBegin={(o) => void beginSession(o)} />}
+        {tab === 'journal' && <Journal onOpen={(entryId) => open({ entryId })} onWriteToday={() => void writeToday()} />}
+        {tab === 'map' && <MapScreen onOpenEntry={(entryId) => open({ entryId })} />}
+        {tab === 'settings' && <Settings />}
 
-      <div className="dock">
-        <nav className="tabbar" aria-label="Main">
-          {TABS.map((t) => (
-            <button key={t.id} className="tab" aria-label={t.label} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
-              <Icon name={t.id} />
-            </button>
-          ))}
-        </nav>
-        <button className="quick-add" aria-label="Quick thought" onClick={() => void quickThought()}>
-          <Icon name="plus" />
-        </button>
+        <div className="dock">
+          <nav className="tabbar" aria-label="Main">
+            {TABS.map((t) => (
+              <button key={t.id} className="tab" aria-label={t.label} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+                <Icon name={t.id} />
+              </button>
+            ))}
+          </nav>
+          <button className="quick-add" aria-label="Quick thought" onClick={() => void quickThought()}>
+            <Icon name="plus" />
+          </button>
+        </div>
       </div>
 
       {editing && (
-        <Iris key={editing.key} origin={editing.iris}>
-          <EntryEditor entryId={editing.entryId} prompt={editing.prompt} promptId={editing.promptId} capture={editing.capture} onClose={closeEditor} />
+        <EntryEditor key={editing.key} entryId={editing.entryId} prompt={editing.prompt} promptId={editing.promptId} capture={editing.capture} onClose={closeEditor} />
+      )}
+      {session && (
+        <Iris key={session.id} origin={session.iris}>
+          <SessionScreen sessionId={session.id} length={session.length} prompt={session.prompt} onExit={() => withTransition(() => setSession(null), 'down')} />
         </Iris>
       )}
       {reflecting && <Reflect entryId={reflecting.entryId} promptId={reflecting.promptId} onDone={() => withTransition(() => setReflecting(null), 'down')} />}

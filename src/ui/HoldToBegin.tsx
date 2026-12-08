@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { strike, unlockAudio } from '../session/bell';
-import { HoldGesture, IRIS_BEAT_MS, RING_INNER } from './hold';
+import { HoldGesture, IRIS_BEAT_MS, RING_OUTER } from './hold';
 import { reducedMotion } from './motion';
 
 export interface IrisOrigin {
@@ -22,8 +22,8 @@ interface Props {
 /**
  * UX-4: the still pool on Today. Hold, and the ring fills (1.5 s); let go
  * early and it drains. Once the ring is a complete circle it holds for a beat,
- * then its inner edge widens to full screen like an iris, revealing the next
- * page through it (owner's spec, 8 Dec 2026).
+ * then the circle grows until its orange fills the screen, and the next page
+ * fades in over it (owner's spec, 8 Dec 2026; see Iris.tsx).
  */
 export function HoldToBegin({ label, onBegin, small, children }: Props) {
   const ref = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export function HoldToBegin({ label, onBegin, small, children }: Props) {
         // The bowl strikes as the ring completes (Showcase 1, screen 2).
         strike('start');
         const b = ref.current?.getBoundingClientRect();
-        const origin = b ? { x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width * RING_INNER } : { x: innerWidth / 2, y: innerHeight / 2, r: 100 };
+        const origin = b ? { x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width * RING_OUTER } : { x: innerWidth / 2, y: innerHeight / 2, r: 100 };
         beat.current = setTimeout(() => begin.current(origin), reducedMotion() ? 0 : IRIS_BEAT_MS);
       }),
   );

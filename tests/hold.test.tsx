@@ -78,11 +78,13 @@ describe('iris opening (UX-4)', () => {
 });
 
 describe('ring, then iris (owner spec, 8 Dec)', () => {
-  it('the iris opens from the ring’s inner edge, after the ring shows complete', async () => {
-    const { RING_INNER, IRIS_BEAT_MS } = await import('../src/ui/hold');
+  it('the orange grows from the completed ring to fill the screen, then the page fades in', async () => {
+    const { RING_OUTER, IRIS_BEAT_MS } = await import('../src/ui/hold');
     const { readFileSync } = await import('node:fs');
     const css = readFileSync(new URL('../src/styles/app.css', import.meta.url), 'utf8');
-    expect(RING_INNER * 232).toBeCloseTo(110.5);
+    expect(RING_OUTER * 232).toBeCloseTo(113.5);
+    expect(css).toMatch(/\.flood\s*\{[^}]*background:\s*var\(--accent\);/);
+    expect(css).toMatch(/\.iris\s*\{[^}]*animation:\s*fade-in var\(--dur\) var\(--ease\) var\(--dur-iris\) backwards;/);
     expect(IRIS_BEAT_MS).toBeGreaterThan(0);
     expect(IRIS_BEAT_MS).toBeLessThan(400);
     expect(css).toMatch(/\.hold\[data-done\] \.hold-fill\s*\{\s*stroke-dashoffset:\s*0;/);

@@ -74,10 +74,12 @@ describe('moving between screens (UX-2)', () => {
   });
 });
 
-describe('after the iris opens (UX-4)', () => {
-  it('leaves no clip behind, so no corner is cut off or untappable', () => {
-    const rule = /\.iris\s*\{[^}]*\}/.exec(css.replace(/\/\*[\s\S]*?\*\//g, ''))![0];
-    expect(rule).toMatch(/animation:\s*iris-open[^;]*\bbackwards;/);
-    expect(rule).not.toMatch(/\bboth\b|forwards/);
+describe('after Hold to begin (UX-4)', () => {
+  it('nothing is clipped, so no corner is cut off or untappable', () => {
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const flood = /\.flood\s*\{[^}]*\}/.exec(rules)![0];
+    const iris = /\.iris\s*\{[^}]*\}/.exec(rules)![0];
+    expect(flood + iris).not.toMatch(/clip-path/);
+    expect(flood).toMatch(/pointer-events:\s*none/);
   });
 });

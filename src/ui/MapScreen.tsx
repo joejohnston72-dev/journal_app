@@ -143,7 +143,7 @@ function LoopCard() {
         </button>
       </div>
       {(stage === 'copied' || pending) && (
-        <>
+        <div className="loop-back">
           <p className="small">Now give it to Claude. When it replies, load its file or paste its reply.</p>
           <label className="btn">
             Load Claude’s reply file
@@ -153,7 +153,7 @@ function LoopCard() {
           <button className="btn btn-primary" disabled={!paste.trim() || busy} onClick={() => void apply()}>
             {busy ? 'Checking…' : 'Add to Daybook'}
           </button>
-        </>
+        </div>
       )}
       {err && <p className="marker small">{err}</p>}
       {report && (

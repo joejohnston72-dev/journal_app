@@ -1,8 +1,9 @@
 /*
- * Design tokens — first draft (P0). Direction: "First Light" placeholder
- * (dawn amber, ink blue-black, paper). Swap values here once UX-4 picks a brand.
- * Calm rules: dark low-contrast morning theme first, light second; serif for
- * writing, system sans for interface; slow soft motion; Reduce Motion honoured.
+ * Design tokens — Daybook (UX-4, picked 8 Dec): Stillwater layout,
+ * Harbour Dawn as the dark morning theme, Linen as its light partner.
+ * Calm rules: dark morning theme first, light second; serif for writing
+ * (New York), system sans for interface (SF); slow soft motion; Reduce Motion honoured.
+ * Contrast is checked by tests/tokens.test.ts: body text 7:1, quiet text and buttons 4.5:1.
  */
 
 :root {
@@ -30,64 +31,73 @@
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 22px;
+  /* Soft-block buttons (picked over pills) */
+  --radius-btn: 14px;
 
   /* Motion: 300–500 ms ease-in-out, nothing bounces */
   --ease: cubic-bezier(0.45, 0, 0.55, 1);
   --dur-fast: 300ms;
   --dur: 400ms;
   --dur-slow: 500ms;
+  /* Hold to begin: the ring fills, then the page opens like an iris */
+  --dur-hold: 1500ms;
+  --dur-iris: 600ms;
 
   /* Layout */
   --measure: 38rem;
   --tabbar-h: 56px;
 }
 
-/* Dark morning theme (default) */
+/* Harbour Dawn: dark morning theme (default) */
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #111318;
-  --surface: #181b22;
-  --surface-2: #1f232c;
-  --line: #2a2f3a;
-  --text: #e6e0d4;
-  --text-soft: #b9b3a7;
-  --muted: #8d887e;
-  --accent: #d6a15c;
-  --accent-ink: #1a1408;
-  --focus: #d6a15c66;
-  --warn: #c99a6b;
+  --bg: #131824;
+  --deep: #0d1119;
+  --surface: #1b2232;
+  --surface-2: #262f42;
+  --line: #2d3749;
+  --text: #ece7e0;
+  --text-soft: #bab5ae;
+  --muted: #8e93a0;
+  --accent: #f0ab7f;
+  --accent-ink: #24140a;
+  --focus: #f0ab7f66;
+  --warn: #e3a982;
 }
 
+/* Linen: light theme */
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f5f0e6;
-  --surface: #fbf7ef;
-  --surface-2: #efe8da;
-  --line: #e0d7c6;
+  --bg: #f5f1e8;
+  --deep: #ebe5d8;
+  --surface: #fcfaf5;
+  --surface-2: #e7e0d1;
+  --line: #ddd4c2;
   --text: #1c2130;
-  --text-soft: #3c4255;
-  --muted: #6a6a6a;
-  --accent: #9a5f22;
-  --accent-ink: #fffaf1;
-  --focus: #9a5f2244;
-  --warn: #8a5a2b;
+  --text-soft: #434959;
+  --muted: #625f55;
+  --accent: #2f4e86;
+  --accent-ink: #f5f7fc;
+  --focus: #2f4e8644;
+  --warn: #8a4f2b;
 }
 
 @media (prefers-color-scheme: light) {
   :root[data-theme='system'] {
     color-scheme: light;
-    --bg: #f5f0e6;
-    --surface: #fbf7ef;
-    --surface-2: #efe8da;
-    --line: #e0d7c6;
+    --bg: #f5f1e8;
+    --deep: #ebe5d8;
+    --surface: #fcfaf5;
+    --surface-2: #e7e0d1;
+    --line: #ddd4c2;
     --text: #1c2130;
-    --text-soft: #3c4255;
-    --muted: #6a6a6a;
-    --accent: #9a5f22;
-    --accent-ink: #fffaf1;
-    --focus: #9a5f2244;
-    --warn: #8a5a2b;
+    --text-soft: #434959;
+    --muted: #625f55;
+    --accent: #2f4e86;
+    --accent-ink: #f5f7fc;
+    --focus: #2f4e8644;
+    --warn: #8a4f2b;
   }
 }
 
@@ -96,5 +106,6 @@
     --dur-fast: 0ms;
     --dur: 0ms;
     --dur-slow: 0ms;
+    --dur-iris: 0ms;
   }
 }

@@ -1,14 +1,13 @@
 /**
- * RIT-1: the morning session. Six stages in one full-screen flow (brief →
+ * RIT-1: the morning session. Five stages in one full-screen flow (brief →
  * Session flow). This file is the plan and the stage bar maths; no drawing.
  */
 
-export type Stage = 'arrive' | 'prompt' | 'write' | 'reflect' | 'meditate' | 'close';
+export type Stage = 'prompt' | 'write' | 'reflect' | 'meditate' | 'close';
 
-export const STAGES: readonly Stage[] = ['arrive', 'prompt', 'write', 'reflect', 'meditate', 'close'];
+export const STAGES: readonly Stage[] = ['prompt', 'write', 'reflect', 'meditate', 'close'];
 
 export const STAGE_LABEL: Record<Stage, string> = {
-  arrive: 'Arrive',
   prompt: 'Prompt',
   write: 'Write',
   reflect: 'Reflect',
@@ -24,17 +23,16 @@ export const DEFAULT_LENGTH: Length = 20;
 export interface Plan {
   length: Length;
   /** Minutes for each timed stage. Prompt, Reflect and Close take as long as they take. */
-  arrive: number;
   write: number;
   /** A meditation preset (brief: 5, 10, 15, 20, 30). */
   sit: number;
 }
 
 const PLANS: Record<Length, Omit<Plan, 'length'>> = {
-  10: { arrive: 1, write: 4, sit: 5 },
-  20: { arrive: 1, write: 9, sit: 10 },
-  30: { arrive: 2, write: 13, sit: 15 },
-  45: { arrive: 2, write: 18, sit: 20 },
+  10: { write: 5, sit: 5 },
+  20: { write: 10, sit: 10 },
+  30: { write: 15, sit: 15 },
+  45: { write: 20, sit: 20 },
 };
 
 export function planFor(length: Length): Plan {

@@ -3,8 +3,8 @@ import { LENGTHS, STAGES, nextStage, planFor, savedLength, saveLength, stageBar 
 import { bellsBetween, clock, newSit, pause, remainingMs, resume, satMs, start, stop, tick } from '../src/session/timer';
 
 describe('session plan (RIT-1)', () => {
-  it('has the six stages in order', () => {
-    expect(STAGES).toEqual(['arrive', 'prompt', 'write', 'reflect', 'meditate', 'close']);
+  it('has the five stages in order, starting at the prompt (no brew stage)', () => {
+    expect(STAGES).toEqual(['prompt', 'write', 'reflect', 'meditate', 'close']);
     expect(nextStage('meditate')).toBe('close');
     expect(nextStage('close')).toBeNull();
   });
@@ -12,14 +12,14 @@ describe('session plan (RIT-1)', () => {
   it('every length fits, leaves room for the untimed stages, and sits a brief preset', () => {
     for (const n of LENGTHS) {
       const p = planFor(n);
-      expect(p.arrive + p.write + p.sit).toBeLessThanOrEqual(n);
+      expect(p.write + p.sit).toBeLessThanOrEqual(n);
       expect([5, 10, 15, 20, 30]).toContain(p.sit);
     }
   });
 
   it('the stage bar fills behind you and as you go', () => {
-    expect(stageBar('write', 0.5).map((s) => s.fill)).toEqual([1, 1, 0.5, 0, 0, 0]);
-    expect(stageBar('arrive', 2)[0]!.fill).toBe(1);
+    expect(stageBar('write', 0.5).map((s) => s.fill)).toEqual([1, 0.5, 0, 0, 0]);
+    expect(stageBar('prompt', 2)[0]!.fill).toBe(1);
   });
 
   it('remembers how long you have', () => {
@@ -98,12 +98,12 @@ describe('session record (RIT-1, PROG-1)', () => {
   it('is saved at the start and filled in as it goes', async () => {
     const db = freshDb();
     const s = await startMorning(db, { promptId: null, length: 20 }, new Date(2026, 11, 8, 7).getTime());
-    expect((await db.sessions.get(s.id))?.stage).toBe('arrive');
+    expect((await db.sessions.get(s.id))?.stage).toBe('prompt');
     await updateMorning(db, s.id, { stage: 'close', sitSeconds: 600, intention: 'finish the proposal', completedAt: 1 });
     expect(await db.sessions.get(s.id)).toMatchObject({ stage: 'close', sitSeconds: 600, intention: 'finish the proposal' });
   });
 
-  it("Arrive shows yesterday's intention", async () => {
+  it("Prompt shows yesterday's intention", async () => {
     const db = freshDb();
     const s = await startMorning(db, { promptId: null, length: 20 }, new Date(2026, 11, 7, 7).getTime());
     await updateMorning(db, s.id, { intention: '  a long walk ' });

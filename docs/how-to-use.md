@@ -15,9 +15,9 @@ After an update, close Daybook fully and open it again. The first launch may sti
 ## A morning
 
 - On Today, choose **how long you have** (10, 20, 30 or 45 minutes) under the circle, then **hold the circle** until the ring fills.
-- The session runs **Arrive → Prompt → Write → Reflect → Meditate → Close**. The bar at the top fills as you go. **Skip** moves on; the **✕** leaves, and everything you wrote or sat is kept.
+- The session runs **Prompt → Write → Reflect → Meditate → Close**. The bar at the top fills as you go. **Skip** moves on; the **✕** leaves, and everything you wrote or sat is kept.
 - **Meditate** keeps the screen on (iOS 18.4 or later) and rings a bowl at the start, every 5 minutes on longer sits, and at the end. Keep Daybook open on screen while you sit: a web app can't ring once the phone locks.
-- **Close**: tap how you feel, write one intention, and hold to close. Tomorrow's Arrive shows that intention.
+- **Close**: tap how you feel, write one intention, and hold to close. Tomorrow's prompt shows that intention.
 
 A morning counts toward the dot arc if you wrote or sat.
 

@@ -10,7 +10,6 @@ import { countWords, updateMorning } from '../../session/record';
 import { EntryEditor } from '../EntryEditor';
 import { Reflect } from '../Reflect';
 import { withTransition } from '../motion';
-import { Arrive } from './Arrive';
 import { CloseStage } from './CloseStage';
 import { Meditate } from './Meditate';
 import { PromptStage, type ShownPrompt } from './PromptStage';
@@ -26,12 +25,12 @@ interface Props {
 }
 
 /**
- * RIT-1 Session mode: full screen, no tab bar, six stages with the stage bar
+ * RIT-1 Session mode: full screen, no tab bar, five stages with the stage bar
  * that fills. Every stage can be skipped; nothing is lost by leaving.
  */
 export function SessionScreen({ sessionId, length, prompt: first, onExit }: Props) {
   const plan = planFor(length);
-  const [stage, setStageNow] = useState<Stage>('arrive');
+  const [stage, setStageNow] = useState<Stage>('prompt');
   const [progress, setProgress] = useState(0);
   const [prompt, setPrompt] = useState(first);
   const [lighterTurn, setLighterTurn] = useState(0);
@@ -94,12 +93,6 @@ export function SessionScreen({ sessionId, length, prompt: first, onExit }: Prop
 
   return (
     <div className="session" role="dialog" aria-label={`Morning session: ${STAGE_LABEL[stage]}`}>
-      {stage === 'arrive' && (
-        <>
-          {head()}
-          <Arrive minutes={plan.arrive} onProgress={setProgress} onReady={next} />
-        </>
-      )}
       {stage === 'prompt' && (
         <>
           {head(undefined, false)}

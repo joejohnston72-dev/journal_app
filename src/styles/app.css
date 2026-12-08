@@ -1068,45 +1068,6 @@ html[data-nav='down']::view-transition-old(sheet) {
   font-size: var(--text-md);
 }
 
-/* Arrive: the breath pacer */
-.breath {
-  position: relative;
-  width: 220px;
-  height: 220px;
-  margin: var(--s6) auto var(--s3);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-.breath-circle {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--accent);
-  opacity: 0.12;
-  box-shadow: 0 0 0 22px color-mix(in srgb, var(--accent) 8%, transparent), 0 0 0 44px color-mix(in srgb, var(--accent) 4%, transparent);
-  transform: scale(0.6);
-  transition: transform 6000ms var(--ease);
-}
-.breath[data-phase='in'] .breath-circle {
-  transform: scale(0.85);
-  transition-duration: 4000ms;
-}
-@media (prefers-reduced-motion: reduce) {
-  .breath-circle {
-    transition: none;
-  }
-}
-.breath-word {
-  position: relative;
-  font-size: var(--text-lg);
-  margin: 0;
-}
-.breath .muted {
-  position: relative;
-  margin: 0;
-}
 .quiet-card {
   margin-top: var(--s5);
   padding: var(--s4);

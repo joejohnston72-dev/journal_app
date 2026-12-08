@@ -1,3 +1,7 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../../db/schema';
+import { onThisDay, yesterdaysIntention } from '../../session/record';
+
 export interface ShownPrompt {
   id: string | null;
   text: string;
@@ -7,9 +11,12 @@ export interface ShownPrompt {
 /**
  * RIT-1 Prompt: the letter in full. One primary action, Write; Not today
  * moves on to the sit without writing, Swap brings the next prompt, Lighter
- * offers a gentler one.
+ * offers a gentler one. Yesterday's intention and On this day sit beneath
+ * the letter (they lived on Arrive, removed 8 Dec 2026).
  */
 export function PromptStage({ prompt, onWrite, onNotToday, onSwap, onLighter }: { prompt: ShownPrompt; onWrite: () => void; onNotToday: () => void; onSwap?: () => void; onLighter: () => void }) {
+  const intention = useLiveQuery(() => yesterdaysIntention(db), []);
+  const otd = useLiveQuery(() => onThisDay(db), []);
   return (
     <div className="stage">
       <section className="letter" aria-label="Today’s prompt">
@@ -17,6 +24,17 @@ export function PromptStage({ prompt, onWrite, onNotToday, onSwap, onLighter }: 
         <p className="letter-text">{prompt.text}</p>
         {prompt.why && <p className="letter-why">— {prompt.why}</p>}
       </section>
+      {intention && (
+        <section className="card quiet-card">
+          <p className="eyebrow-caps">Yesterday you set out to</p>
+          <p className="serif-line">{intention}</p>
+        </section>
+      )}
+      {otd && (
+        <p className="on-this-day">
+          On this day {otd.yearsAgo === 1 ? 'last year' : `${otd.yearsAgo} years ago`}: “{otd.excerpt}”
+        </p>
+      )}
       <div className="stage-foot">
         <button className="btn btn-primary btn-block" onClick={onWrite}>
           Write

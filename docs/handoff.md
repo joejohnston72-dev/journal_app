@@ -83,14 +83,13 @@ Each step is one feature on its own branch, with tests and a plain-English pull 
 - Settings theme names: Harbour Dawn, Linen, Match iPhone.
 
 ### 2. Session mode (RIT-1, RIT-2, PROG-2; brief phase P3). Built 8 Dec on `claude/session-mode`; see [docs/how-to-use.md](https://github.com/joejohnston72-dev/journal_app/blob/main/docs/how-to-use.md)
-- Six stages: Arrive, Prompt, Write, Reflect, Meditate, Close, with the filling stage bar.
+- Five stages: Prompt, Write, Reflect, Meditate, Close, with the filling stage bar. The Arrive (brew) stage was removed at Joe's request on 8 Dec; yesterday's intention and On this day now sit under the prompt.
 - "How long have you got?" (the "20 min" choice under Hold to begin).
-- Arrive: breath pacer, brew timer, yesterday's intention, On this day.
 - Prompt: letter and context card, with Write, Not today, Swap and Lighter.
 - Meditate: unguided timer with bowl bells. The timer follows the brief's spec: clock-based, screen kept on with Wake Lock, a push notification as backup. Or "Guided in Medito" through a Shortcut, then tap "I sat" on return.
 - Close: words and minutes, one thing you noticed, how you feel, intention. Hold to close.
 - One sound identity: the bowl strike.
-- Built: all six stages; the plan per length ([src/session/plan.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/plan.ts)); the clock-based timer ([src/session/timer.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/timer.ts)); the bowl made with Web Audio, no sound files ([src/session/bell.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/bell.ts)); Wake Lock; Shortcuts for Medito and Mindful Minutes. The session record lives on the `sessions` table as optional fields (no schema change).
+- Built: all five stages; the plan per length ([src/session/plan.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/plan.ts)); the clock-based timer ([src/session/timer.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/timer.ts)); the bowl made with Web Audio, no sound files ([src/session/bell.ts](https://github.com/joejohnston72-dev/journal_app/blob/main/src/session/bell.ts)); Wake Lock; Shortcuts for Medito and Mindful Minutes. The session record lives on the `sessions` table as optional fields (no schema change).
 - Not yet: the push notification as a backup end bell (needs server Web Push, NOTIF-1); the context card on Prompt and "One thing you noticed" on Close (need the AI, step 6); a settle-in and interval chooser (fixed at 15 s and every 5 min for now).
 
 ### 3. Tests on the owner's iPhone (early in step 2)

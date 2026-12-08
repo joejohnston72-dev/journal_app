@@ -328,7 +328,7 @@ also works on its own. The minimum meditation feature is a timer with bells that
 working with the phone locked and logs to Apple Health.
 
 Session flow
-   1. Arrive (optional, 1 min). Open from the Home Screen, the Action Button (via a
+   1. Arrive (removed 8 Dec 2026 at the owner's request; the session starts at Prompt). Arrive (optional, 1 min). Open from the Home Screen, the Action Button (via a
        Shortcut) or the reminder. A slow breath pacer while the coffee brews; one tap skips
        it.
    2. Prompt. Today's prompt, a one-line “why this prompt”, and a context card when

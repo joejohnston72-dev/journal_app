@@ -54,7 +54,14 @@ textarea {
   max-width: var(--measure);
   margin: 0 auto;
   padding: var(--s5) var(--s4) calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s5));
-  animation: fade-in var(--dur) var(--ease);
+}
+
+/* Browsers without View Transitions: screens and sheets fade in. */
+@supports not (view-transition-name: none) {
+  .screen,
+  .editor {
+    animation: fade-in var(--dur) var(--ease);
+  }
 }
 
 @keyframes fade-in {
@@ -843,4 +850,58 @@ p {
   to {
     clip-path: circle(var(--iris-to) at var(--iris-x) var(--iris-y));
   }
+}
+
+/*
+ * UX-2: moving between screens (View Transitions, Safari 18+).
+ * Calm: 400 ms ease-in-out, a short 24 px drift with a crossfade, nothing bounces.
+ * Reduce Motion: motion.ts skips the transition, so changes are instant.
+ */
+.dock {
+  view-transition-name: dock;
+}
+.editor {
+  view-transition-name: sheet;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--dur);
+  animation-timing-function: var(--ease);
+}
+html[data-nav='forward']::view-transition-old(root) {
+  animation-name: drift-out-left;
+}
+html[data-nav='forward']::view-transition-new(root) {
+  animation-name: drift-in-right;
+}
+html[data-nav='back']::view-transition-old(root) {
+  animation-name: drift-out-right;
+}
+html[data-nav='back']::view-transition-new(root) {
+  animation-name: drift-in-left;
+}
+html[data-nav='up']::view-transition-new(sheet) {
+  animation-name: sheet-up;
+}
+html[data-nav='down']::view-transition-old(sheet) {
+  animation-name: sheet-down;
+}
+@keyframes drift-out-left {
+  to { opacity: 0; transform: translateX(-24px); }
+}
+@keyframes drift-in-right {
+  from { opacity: 0; transform: translateX(24px); }
+}
+@keyframes drift-out-right {
+  to { opacity: 0; transform: translateX(24px); }
+}
+@keyframes drift-in-left {
+  from { opacity: 0; transform: translateX(-24px); }
+}
+@keyframes sheet-up {
+  from { opacity: 0; transform: translateY(48px); }
+}
+@keyframes sheet-down {
+  to { opacity: 0; transform: translateY(48px); }
 }

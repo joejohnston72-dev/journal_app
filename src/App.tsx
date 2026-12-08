@@ -10,6 +10,7 @@ import { findTodaysEntry } from './db/entries';
 import { todaysPrompt } from './prompts/library';
 import { Icon } from './ui/icons';
 import { Iris } from './ui/Iris';
+import { tabDirection, withTransition } from './ui/motion';
 import type { IrisOrigin } from './ui/HoldToBegin';
 
 type Tab = 'today' | 'journal' | 'map' | 'settings';
@@ -30,9 +31,16 @@ interface Editing {
   key: number;
 }
 
+/** Order of screens for the slide direction (UX-2). Settings sits just past Today. */
+const SCREEN_ORDER: readonly Tab[] = ['today', 'journal', 'map', 'settings'];
+
 export function App() {
-  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(location.search).get('tab') as Tab) || 'today');
+  const [tab, setTabNow] = useState<Tab>(() => (new URLSearchParams(location.search).get('tab') as Tab) || 'today');
   const [editing, setEditing] = useState<Editing | null>(null);
+  // UX-2: every screen change eases; tabs slide the way you moved along the bar.
+  const setTab = (to: Tab) => {
+    if (to !== tab) withTransition(() => setTabNow(to), tabDirection(SCREEN_ORDER, tab, to));
+  };
   // Home-screen "Start writing" shortcut: open straight into today's page.
   useEffect(() => {
     if (new URLSearchParams(location.search).get('action') !== 'write') return;
@@ -40,11 +48,19 @@ export function App() {
   }, []);
 
   const [reflecting, setReflecting] = useState<{ entryId: string; promptId?: string } | null>(null);
-  const open = (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean; iris?: IrisOrigin }) => setEditing({ ...opts, key: Date.now() });
+  const open = (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean; iris?: IrisOrigin }) => {
+    const next = { ...opts, key: Date.now() };
+    // Hold to begin has its own iris opening; every other way in, the page slides up.
+    if (opts.iris) setEditing(next);
+    else withTransition(() => setEditing(next), 'up');
+  };
   const closeEditor = (savedEntryId?: string, wrote?: boolean) => {
     // Only sessions started from today's prompt, where something was written, get the close step.
-    if (savedEntryId && wrote && editing?.prompt) setReflecting({ entryId: savedEntryId, promptId: editing.promptId });
-    setEditing(null);
+    const reflect = Boolean(savedEntryId && wrote && editing?.prompt);
+    withTransition(() => {
+      if (reflect) setReflecting({ entryId: savedEntryId!, promptId: editing?.promptId });
+      setEditing(null);
+    }, reflect ? 'fade' : 'down');
   };
 
   // CAP-1: + Quick thought, on every screen. For now a tap opens today's page; the slide-up menu comes later (CAP-2, CAP-4).
@@ -84,7 +100,7 @@ export function App() {
           <EntryEditor entryId={editing.entryId} prompt={editing.prompt} promptId={editing.promptId} capture={editing.capture} onClose={closeEditor} />
         </Iris>
       )}
-      {reflecting && <Reflect entryId={reflecting.entryId} promptId={reflecting.promptId} onDone={() => setReflecting(null)} />}
+      {reflecting && <Reflect entryId={reflecting.entryId} promptId={reflecting.promptId} onDone={() => withTransition(() => setReflecting(null), 'down')} />}
     </div>
   );
 }

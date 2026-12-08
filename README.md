@@ -1,4 +1,4 @@
-# Journal
+# Daybook
 
 A calm, local-first morning journal for iPhone, built as an installable web app (PWA). Brief and requirements: [`docs/brief.md`](docs/brief.md). Rules for Claude Code: [`CLAUDE.md`](CLAUDE.md).
 

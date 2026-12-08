@@ -3,17 +3,22 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Prompt } from '../db/schema';
 import { longDate } from '../lib/format';
 import { findTodaysEntry } from '../db/entries';
-import { getStreak, streakLine } from '../progress/streaks';
+import { getStreak } from '../progress/streaks';
+import { DotArc } from './DotArc';
+import { HoldToBegin, type IrisOrigin } from './HoldToBegin';
 import { loopStatus, type LoopStatus } from '../insights/due';
+import { Icon } from './icons';
 import { fallbackPrompt, localDay, ratePrompt, skipPrompt, todaysPrompt } from '../prompts/library';
 
 interface Props {
-  onWrite: (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean }) => void;
+  onWrite: (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean; iris?: IrisOrigin }) => void;
   /** Opens the Map tab, where the copy-and-paste update with Claude lives. */
   onUpdateMap: () => void;
+  /** UX-4: Settings lives behind a button at the top of Today. */
+  onSettings: () => void;
 }
 
-export function Today({ onWrite, onUpdateMap }: Props) {
+export function Today({ onWrite, onUpdateMap, onSettings }: Props) {
   const now = new Date();
   const day = localDay(now);
   const [servedId, setServedId] = useState<string | null | undefined>(undefined);
@@ -34,43 +39,31 @@ export function Today({ onWrite, onUpdateMap }: Props) {
   const text = served?.text ?? fallbackPrompt(now);
 
   return (
-    <main className="screen">
-      <p className="eyebrow">{longDate(now)}</p>
-      <h1>{now.getHours() < 12 ? 'Good morning' : 'Welcome back'}</h1>
-      {streak && (
-        <div className="streak" aria-label={streakLine(streak)}>
-          <span className="streak-dots" aria-hidden="true">
-            {streak.week.map((w) => (
-              <span key={w.day} className="streak-dot" data-written={w.written || undefined} data-today={w.day === day || undefined} />
-            ))}
-          </span>
-          <span className="muted small">{streakLine(streak)}</span>
-        </div>
-      )}
-      {notice && <p className="notice small">{notice}</p>}
-      <section className="card" aria-label="Today’s prompt">
-        <p className="eyebrow">Today’s prompt</p>
-        <p className="prompt-text">{text}</p>
-        {served?.why && <p className="muted small">Why this prompt: {served.why}</p>}
-        <button
-          className="btn btn-primary"
-          onClick={() => onWrite({ entryId: todays?.id, prompt: text, promptId: served?.id, capture: true })}
-        >
-          {todays ? 'Continue writing' : 'Write'}
+    <main className="screen today">
+      <div className="today-top">
+        <p className="eyebrow">{longDate(now)}</p>
+        <button className="icon-btn" aria-label="Settings" onClick={onSettings}>
+          <Icon name="settings" size={20} />
         </button>
-        {served && served.status !== 'answered' && (
-          <div className="row">
-            <button className="btn btn-quiet small" onClick={async () => setServedId((await skipPrompt(db, served.id))?.id ?? null)}>
-              Skip for today
-            </button>
-          </div>
-        )}
-        {served && <PromptFeedback prompt={served} />}
+      </div>
+      {notice && <p className="notice small">{notice}</p>}
+      <section className="letter" aria-label="Today’s prompt">
+        <p className="letter-salutation">A question for this morning,</p>
+        <p className="letter-text">{text}</p>
+        {served?.why && <p className="letter-why">— {served.why}</p>}
       </section>
-      <button className="btn btn-quiet quick-thought" onClick={() => onWrite({ entryId: todays?.id, capture: true })}>
-        Quick thought
-      </button>
-      <p className="muted small">Everything you write today stays together on one page.</p>
+      <div className="today-begin">
+        <HoldToBegin
+          label={todays ? 'Hold to continue' : 'Hold to begin'}
+          onBegin={(iris) => onWrite({ entryId: todays?.id, prompt: text, promptId: served?.id, capture: true, iris })}
+        />
+      </div>
+      {streak && <DotArc streak={streak} />}
+      {served && served.status !== 'answered' && (
+        <button className="btn btn-quiet small not-today" onClick={async () => setServedId((await skipPrompt(db, served.id))?.id ?? null)}>
+          Not today
+        </button>
+      )}
       {loop?.due && <LoopNudge loop={loop} onOpen={onUpdateMap} />}
     </main>
   );

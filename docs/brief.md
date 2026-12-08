@@ -568,7 +568,9 @@ Journal App — Product Brief & Build Framework
 
    3. Slow, soft motion: 300–500 ms ease-in-out, nothing bounces, Reduce Motion
        honoured.
-   4. A dark, low-contrast morning theme first, a light theme second.
+   4. A dark, low-contrast morning theme first, a light theme second. Decided 8 Dec 2026:
+      Harbour Dawn (dark) and Linen (light); the app follows the iPhone's light/dark setting
+      by default, and Settings can fix either theme.
    5. A serif for writing, the system sans for interface; generous line height; Dynamic Type
        throughout.
    6. Haptics, once wrapped, only at stage changes and light.
@@ -1161,8 +1163,16 @@ Journal App — Product Brief & Build Framework
   Background tasks not                          Nightly analysis skipped   Nothing essential depends
   running                                                                  on them
 
+Decided (8 Dec 2026)
+       Brand direction (UX-4): Stillwater layout, named Daybook, dot-arc app icon, Harbour Dawn
+       theme with Linen as its light partner, following the iPhone's light/dark setting.
+       Guided meditation: hand off to Medito.
+       Streaks: one ritual streak; a morning counts if you wrote or sat.
+       Build order: as in docs/handoff.md, "What's to come".
+
 Open decisions
-13 decisions; none blocks Phase 0 now.
+10 decisions still open; none blocks Phase 0 now. Brand direction, guided meditation and
+streaks are answered above.
 
        Your Mac. Matters only for the native wrapper in P6. Apple menu, About This Mac. If it
        says Intel, the newest Xcode it can run is 26.3 (iOS 26.2 SDK), and only on macOS

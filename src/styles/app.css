@@ -120,7 +120,8 @@ p {
   appearance: none;
   border: 1px solid var(--line);
   background: var(--surface-2);
-  border-radius: 999px;
+  /* Soft block (UX-4): rounded rectangle, not a pill */
+  border-radius: var(--radius-btn);
   padding: var(--s3) var(--s5);
   min-height: 44px;
   cursor: pointer;
@@ -157,34 +158,66 @@ p {
   flex-wrap: wrap;
 }
 
-/* Tab bar */
-.tabbar {
+/* Floating pill tab bar and + Quick thought (UX-4, CAP-1) */
+.dock {
   position: fixed;
   inset: auto 0 0 0;
   display: flex;
-  justify-content: center;
-  gap: var(--s2);
-  padding: 0 var(--s4) env(safe-area-inset-bottom);
-  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  justify-content: space-between;
+  align-items: center;
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0 var(--s5) calc(env(safe-area-inset-bottom) + var(--s3));
+  pointer-events: none;
+}
+.dock > * {
+  pointer-events: auto;
+}
+
+.tabbar {
+  display: flex;
+  gap: var(--s1);
+  padding: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--line);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-top: 1px solid var(--line);
 }
 
 .tab {
-  flex: 1;
-  max-width: 140px;
+  width: 52px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: none;
   border: none;
+  border-radius: 999px;
   color: var(--muted);
-  font-size: var(--text-sm);
   cursor: pointer;
-  transition: color var(--dur-fast) var(--ease);
+  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
 
 .tab[aria-current='page'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.quick-add {
+  width: 54px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-2);
   color: var(--text);
+  cursor: pointer;
+}
+.quick-add:active {
+  opacity: 0.7;
 }
 
 /* Journal list */
@@ -373,43 +406,103 @@ p {
   margin-top: var(--s3);
 }
 
-.quick-thought {
-  display: block;
-  margin: var(--s4) 0 var(--s2);
+.today-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.today-top .eyebrow {
+  margin: 0;
 }
 
-/* PROG-1: quiet streak dots. No flames, no numbers shouting. */
-.streak {
+.icon-btn {
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
-  gap: var(--s3);
-  margin: calc(-1 * var(--s2)) 0 var(--s4);
-}
-.streak-dots {
-  display: inline-flex;
-  gap: 6px;
-}
-.streak-dot {
-  width: 8px;
-  height: 8px;
+  justify-content: center;
+  border: none;
   border-radius: 50%;
-  border: 1px solid var(--line);
-  transition: background var(--dur) var(--ease);
+  background: var(--surface);
+  color: var(--text-soft);
+  cursor: pointer;
 }
-.streak-dot[data-written] {
-  background: var(--accent);
-  border-color: var(--accent);
-  opacity: 0.8;
+
+/* Today (Showcase 1, screen 1): the letter, then the still pool */
+.letter {
+  margin: var(--s6) 0 0;
+  font-family: var(--font-write);
 }
-.streak-dot[data-today]:not([data-written]) {
-  border-color: var(--muted);
+.letter-salutation {
+  font-style: italic;
+  color: var(--muted);
+  margin: 0 0 var(--s2);
+}
+.letter-text {
+  font-size: var(--text-xl);
+  line-height: 1.34;
+  margin: 0;
+}
+.letter-why {
+  font-style: italic;
+  font-size: var(--text-sm);
+  color: var(--text-soft);
+  text-align: right;
+  margin: var(--s2) 0 0;
+}
+.today-begin {
+  display: flex;
+  justify-content: center;
+  margin: var(--s6) 0 var(--s4);
+}
+.not-today {
+  display: block;
+  margin: var(--s2) auto var(--s5);
+}
+
+/* PROG-1: the dot arc. No flames, no numbers shouting. */
+.dot-arc {
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s1);
+}
+.dot-arc svg {
+  max-width: 100%;
+  height: auto;
+}
+.dot-arc figcaption {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.arc-horizon {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.arc-kept {
+  fill: var(--accent);
+}
+.arc-ripple {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+  opacity: 0.35;
+}
+.arc-open {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.arc-missed {
+  fill: var(--line);
 }
 
 /* Journal view switch */
 .segmented {
   display: inline-flex;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-btn);
   padding: 2px;
   margin: calc(-1 * var(--s3)) 0 var(--s4);
 }
@@ -418,7 +511,7 @@ p {
   border: none;
   background: none;
   color: var(--muted);
-  border-radius: 999px;
+  border-radius: calc(var(--radius-btn) - 3px);
   padding: var(--s2) var(--s4);
   min-height: 36px;
   cursor: pointer;
@@ -672,4 +765,82 @@ p {
 
 .timeline li {
   padding: var(--s1) 0;
+}
+
+/* Hold to begin (UX-4): the ring fills while you hold, drains if you let go */
+.hold {
+  position: relative;
+  width: 232px;
+  height: 232px;
+  max-width: 70vw;
+  max-height: 70vw;
+}
+.hold-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.hold-track,
+.hold-fill,
+.hold-halo {
+  fill: none;
+}
+.hold-track {
+  stroke: var(--line);
+  stroke-width: 3;
+}
+.hold-halo {
+  stroke: var(--accent);
+  stroke-width: 1;
+  opacity: 0.25;
+}
+.hold-fill {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset var(--dur-fast) var(--ease);
+}
+.hold[data-holding] .hold-fill {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--dur-hold) linear;
+}
+.hold-button {
+  position: absolute;
+  inset: 15.5%;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  transition: transform var(--dur) var(--ease);
+}
+.hold[data-holding] .hold-button {
+  transform: scale(0.97);
+}
+
+/* The iris: the writing page opens from the button, past the screen edges */
+.iris {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  /* Makes the fixed editor inside clip with this layer. */
+  transform: translateZ(0);
+  animation: iris-open var(--dur-iris) var(--ease) both;
+}
+@keyframes iris-open {
+  from {
+    clip-path: circle(var(--iris-from) at var(--iris-x) var(--iris-y));
+  }
+  to {
+    clip-path: circle(var(--iris-to) at var(--iris-x) var(--iris-y));
+  }
 }

@@ -2,6 +2,7 @@
 
 Scope and requirement IDs (CAP-1, DATA-1, PRM-1 …): `docs/brief.md`. Current phase: **P0 Foundations → P1 Core journal**.
 Owner is fairly technical, not a developer: explain changes in plain English.
+When referring to a document, webpage, artifact or source, always link it inline in the text (URL, or a clickable `path:line` for repo files).
 
 ## Rules (from the brief)
 1. TypeScript, React, Vite, Dexie and Supabase only. **No other packages without asking first.** (Dev/test: vitest, fake-indexeddb.)
@@ -36,4 +37,4 @@ Owner is fairly technical, not a developer: explain changes in plain English.
 - `./scripts/test-sql.sh` (needs Postgres; CI runs it)
 
 ## Calm UI rules
-No badges, red dots, confetti, streak flames, infinite scroll or feeds. One primary action per screen. 300–500 ms ease-in-out motion, Reduce Motion honoured. Dark morning theme first. Serif for writing, system sans for UI. AI waits to be asked while the user writes. Copy never guilt-trips. Every screen works offline.
+No badges, red dots, confetti, streak flames, infinite scroll or feeds. One primary action per screen. 300–500 ms ease-in-out motion, Reduce Motion honoured. Dark morning theme designed first; the app follows the iPhone's light/dark setting by default (owner, 8 Dec 2026). Serif for writing, system sans for UI. AI waits to be asked while the user writes. Copy never guilt-trips. Every screen works offline.

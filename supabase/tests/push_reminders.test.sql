@@ -12,3 +12,12 @@ do $$ begin
   if (select remind_at from public.push_subscriptions where endpoint = 'https://push.example/a') <> '06:45' then raise exception 'another account changed my reminder'; end if;
 end $$;
 reset role;
+
+-- The key pair is for the server only.
+set role authenticated;
+do $$ begin
+  perform public.daybook_push_config();
+  raise exception 'an app user could read the reminder keys';
+exception when insufficient_privilege then null;
+end $$;
+reset role;

@@ -1761,3 +1761,61 @@ html[data-holding] * {
   color: var(--text-soft);
   font-style: italic;
 }
+
+/* Settings: a reminder switch and its time on one line */
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.settings-row .field {
+  margin: 0;
+}
+.switch {
+  position: relative;
+  display: inline-flex;
+  width: 52px;
+  height: 32px;
+  flex: none;
+}
+.switch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.switch span[aria-hidden] {
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  transition: background var(--dur-fast) var(--ease);
+  pointer-events: none;
+}
+.switch span[aria-hidden]::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--text-soft);
+  transition: transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.switch input:checked + span[aria-hidden] {
+  background: var(--accent);
+}
+.switch input:checked + span[aria-hidden]::after {
+  transform: translateX(20px);
+  background: var(--accent-ink);
+}
+.switch input:disabled + span[aria-hidden] {
+  opacity: 0.5;
+}
+.switch input:focus-visible + span[aria-hidden] {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

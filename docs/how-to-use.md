@@ -63,33 +63,18 @@ Settings → **Start my morning** shows an address ending in `?begin`. In the Sh
 
 To check on your iPhone: whether the Shortcut opens the Home Screen app or Safari. If it opens Safari, the session still works there, but your entries live in the Home Screen app.
 
-## Morning reminder: one-time setup
+## Your account and the morning reminder
 
-The reminder needs a small server job, because an iPhone only shows web-app notifications that a server sends. It runs on your Supabase project, which is free at this size. Do part A once if server backup isn't set up yet, then part B.
+**Signing in.** Settings → Your account: type your email, tap **Email me a code**, and type the 6-digit code from the email. That's your one login. It backs up your writing and lets the server send your reminder.
 
-**A. Server backup (if not done yet)**
-1. Make a project at [supabase.com](https://supabase.com/dashboard).
-2. Open **SQL Editor**. Paste and run each file in [supabase/migrations](../supabase/migrations), oldest first.
-3. Open **Authentication → Users → Add user**, and add your email with a password.
-4. On GitHub, open the repo's **Settings → Secrets and variables → Actions → Variables**. Add `SUPABASE_URL2` (Project Settings → API → Project URL) and `SUPABASE_ANON_KEY2` (the anon public key).
+**The reminder.** Settings → Morning reminder: flip the switch and pick a time. Daybook must be opened from your Home Screen for iPhone to allow notifications.
 
-**B. The reminder**
-1. In Daybook, open **Settings → Morning reminder → Make reminder keys**. Keep that screen open.
-2. On GitHub (Variables, as in A4), add `VAPID_PUBLIC_KEY` with the public key.
-3. In Supabase, open **Edge Functions → Deploy a new function → Via editor**. Name it `send-reminders`. Add two files, pasting [index.ts](../supabase/functions/send-reminders/index.ts) and [webpush.ts](../supabase/functions/send-reminders/webpush.ts). Deploy. In the function's settings, turn **Verify JWT** off: it has its own secret instead.
-4. In **Edge Functions → Secrets**, add:
-   - `VAPID_PUBLIC_KEY`: the public key
-   - `VAPID_PRIVATE_JWK`: the private key, the whole `{…}` line
-   - `VAPID_SUBJECT`: `mailto:` followed by your email
-   - `CRON_SECRET`: any long phrase you make up
-5. In **Database → Extensions**, turn on `pg_cron` and `pg_net`. Then in **SQL Editor**, run this, with your project's address and your CRON_SECRET filled in:
-   ```sql
-   select cron.schedule('daybook-reminders', '*/5 * * * *', $$
-     select net.http_post(
-       url := 'https://YOUR-PROJECT.supabase.co/functions/v1/send-reminders',
-       headers := '{"x-cron-secret": "YOUR-CRON-SECRET"}'::jsonb
-     ) $$);
-   ```
-6. Ask me to put the app live again so it picks up the public key. Then on your phone: **Settings → Morning reminder**, choose a time, and tap **Turn on**.
+Everything else (the reminder keys, the scheduler, the database) lives on the server and was set up for you. Details for whoever maintains it: the sender is [supabase/functions/send-reminders](../supabase/functions/send-reminders), its keys are in Supabase Vault (read by `daybook_push_config`, service role only), and pg_cron calls it every 5 minutes with the `x-cron-secret` header.
 
-The reminder comes once a day at your time, and never more than two hours late. If your phone stops accepting it (for example, you delete the app), the server forgets that phone.
+**One-time Supabase setting for the code email:** Authentication → Emails → Magic Link. Set the message body to:
+
+```
+<h2>Your Daybook code</h2>
+<p>Type this code in Daybook to sign in: <strong>{{ .Token }}</strong></p>
+<p>It works for one hour. If you didn't ask for it, ignore this email.</p>
+```

@@ -78,14 +78,21 @@ export function startSync(): void {
 }
 
 /**
- * P0 stopgap: email + password (no email is sent, so no SMTP is needed).
- * Passkeys replace this in P1. Sign-ups are off in Supabase, so only the
- * account created in the dashboard can sign in.
+ * One account, one login (owner, 8 Dec 2026): type your email, get a 6-digit
+ * code, type it in. No password to remember, and it works inside the Home
+ * Screen app (a magic link would open Safari instead). The first code creates
+ * the account.
  */
-export async function signIn(email: string, password: string): Promise<void> {
-  if (!supabase) throw new Error('Server not configured');
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Email or password not recognised.' : error.message);
+export async function sendCode(email: string): Promise<void> {
+  if (!supabase) throw new Error('Daybook’s server isn’t connected yet.');
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  if (error) throw new Error(/rate|seconds/i.test(error.message) ? 'A code was sent a moment ago. Check your email, or try again in a minute.' : error.message);
+}
+
+export async function verifyCode(email: string, code: string): Promise<void> {
+  if (!supabase) throw new Error('Daybook’s server isn’t connected yet.');
+  const { error } = await supabase.auth.verifyOtp({ email, token: code.replace(/\s/g, ''), type: 'email' });
+  if (error) throw new Error(/expired|invalid/i.test(error.message) ? 'That code didn’t work. Check it, or ask for a new one.' : error.message);
 }
 
 export async function signOut(): Promise<void> {

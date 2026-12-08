@@ -46,3 +46,12 @@ describe('morning reminder by Web Push (NOTIF-1)', () => {
     expect(at('2026-07-01T05:50:00Z').due).toBe(true);
   });
 });
+
+describe('one login, no keys in sight (owner, 8 Dec 2026)', () => {
+  it('Settings asks only for an email and a code, and never shows keys or passwords', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../src/ui/Settings.tsx', import.meta.url), 'utf8');
+    expect(src).toContain('Email me a code');
+    expect(src).not.toMatch(/VAPID|reminder keys|type="password"|private key/i);
+  });
+});

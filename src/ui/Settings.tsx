@@ -2,14 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { exportSnapshot, restoreSnapshot, snapshotFileName } from '../backup/snapshot';
-import { signIn, signOut, syncNow, useSyncState } from '../sync/controller';
+import { sendCode, signOut, syncNow, useSyncState, verifyCode } from '../sync/controller';
 import { timeAgo } from '../lib/format';
 import { chooseTheme, getTheme, THEME_NAMES, type Theme } from '../lib/theme';
 import { exportFeedback, importPrompts, parsePromptText } from '../prompts/library';
 import { GENERATOR_INSTRUCTIONS } from '../prompts/generator';
 import { motionStatus } from './motion';
 import { startLink } from '../session/link';
-import { newVapidKeys } from '../../supabase/functions/send-reminders/webpush';
 import { reminderOn, reminderReadiness, savedReminderTime, setReminder, turnReminderOff } from '../notify/reminder';
 
 /**
@@ -20,13 +19,15 @@ export function Settings() {
   return (
     <main className="screen settings">
       <h1>Settings</h1>
-      <Group title="Your morning">
+      <Group title="You">
+        <AccountSection />
         <NotificationSection />
+      </Group>
+      <Group title="Your morning">
         <ShortcutSection />
         <AppearanceSection />
       </Group>
       <Group title="Keeping your writing safe">
-        <SyncSection />
         <BackupSection />
       </Group>
       <Group title="Prompts">
@@ -58,67 +59,95 @@ function Item({ title, desc, children }: { title: string; desc: string; children
   );
 }
 
-function SyncSection() {
+/** One account, one login: your email and a 6-digit code (owner, 8 Dec 2026). */
+function AccountSection() {
   const s = useSyncState();
   const unsynced = useLiveQuery(() => db.entries.where('dirty').equals(1).count(), []);
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
-  return (
-    <>
-      <Item title="Server backup" desc="Copies every entry to your own Supabase server, so nothing is lost if this phone is.">
-        {s.status === 'local-only' && (
-          <p className="small">Not set up yet, so your writing is on this phone only. Use a backup file (below) until it is.</p>
-        )}
-        {s.status === 'signed-out' && (
-          <>
-            <p className="small">Sign in once on this phone with the account you made in Supabase.</p>
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setMsg(null);
-                setBusy(true);
-                try {
-                  await signIn(email.trim(), password);
-                  setPassword('');
-                } catch (err) {
-                  setMsg(err instanceof Error ? err.message : String(err));
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              <input className="field" type="email" autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-              <input className="field" type="password" autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+  const run = async (fn: () => Promise<void>) => {
+    setMsg(null);
+    setBusy(true);
+    try {
+      await fn();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (s.status === 'local-only')
+    return <Item title="Your account" desc="Not available in this version, so your writing stays on this phone. Use a backup file below." />;
+
+  if (s.status === 'signed-out')
+    return (
+      <Item title="Your account" desc="Sign in with your email. It backs up your writing and sends your morning reminder.">
+        {!sent ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(async () => {
+                await sendCode(email.trim());
+                setSent(true);
+              });
+            }}
+          >
+            <input className="field" type="email" autoComplete="email" placeholder="Your email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <button className="btn btn-primary" disabled={busy}>
+              {busy ? 'Sending…' : 'Email me a code'}
+            </button>
+          </form>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(() => verifyCode(email.trim(), code));
+            }}
+          >
+            <p className="settings-note">We sent a 6-digit code to {email}. Type it here.</p>
+            <input className="field" inputMode="numeric" autoComplete="one-time-code" placeholder="123456" value={code} onChange={(e) => setCode(e.target.value)} required />
+            <div className="row">
               <button className="btn btn-primary" disabled={busy}>
                 {busy ? 'Signing in…' : 'Sign in'}
               </button>
-            </form>
-          </>
-        )}
-        {['idle', 'syncing', 'offline', 'error'].includes(s.status) && (
-          <>
-            <p className="small">
-              Signed in as {s.email}. Last backed up {timeAgo(s.lastSyncAt)}.
-              {unsynced ? ` ${unsynced} ${unsynced === 1 ? 'entry is' : 'entries are'} waiting to back up.` : ' Everything is backed up.'}
-            </p>
-            {s.status === 'offline' && <p className="muted small">Offline. Writing still saves here and backs up when you reconnect.</p>}
-            {s.status === 'error' && <p className="marker small">Backup paused: {s.error}. Your writing is safe on this phone.</p>}
-            <div className="row">
-              <button className="btn" disabled={s.status === 'syncing'} onClick={() => void syncNow()}>
-                {s.status === 'syncing' ? 'Backing up…' : 'Back up now'}
-              </button>
-              <button className="btn btn-quiet" onClick={() => void signOut()}>
-                Sign out
+              <button
+                type="button"
+                className="btn btn-quiet small"
+                onClick={() => {
+                  setSent(false);
+                  setCode('');
+                }}
+              >
+                Use a different email
               </button>
             </div>
-          </>
+          </form>
         )}
         {msg && <p className="marker small">{msg}</p>}
       </Item>
-    </>
+    );
+
+  return (
+    <Item
+      title="Your account"
+      desc={`Signed in as ${s.email}. ${unsynced ? `${unsynced} ${unsynced === 1 ? 'entry is' : 'entries are'} waiting to back up.` : `Everything is backed up (${timeAgo(s.lastSyncAt)}).`}`}
+    >
+      {s.status === 'offline' && <p className="settings-note">Offline. Writing still saves here and backs up when you reconnect.</p>}
+      {s.status === 'error' && <p className="marker small">Backup paused: {s.error}. Your writing is safe on this phone.</p>}
+      <div className="row">
+        <button className="btn small" disabled={s.status === 'syncing'} onClick={() => void syncNow()}>
+          {s.status === 'syncing' ? 'Backing up…' : 'Back up now'}
+        </button>
+        <button className="btn btn-quiet small" onClick={() => void signOut()}>
+          Sign out
+        </button>
+      </div>
+    </Item>
   );
 }
 
@@ -172,101 +201,64 @@ function BackupSection() {
   );
 }
 
+/** NOTIF-1: one switch and a time. Everything technical lives on the server. */
 function NotificationSection() {
   const sync = useSyncState();
   const readiness = reminderReadiness(sync.email !== null);
   const [time, setTime] = useState(savedReminderTime);
-  const [on, setOn] = useState<boolean | null>(null);
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => {
     if (readiness === 'ready') void reminderOn().then(setOn);
   }, [readiness]);
 
-  const save = async () => {
+  const apply = async (next: boolean, t = time) => {
     setMsg(null);
+    setBusy(true);
     try {
-      await setReminder(time);
-      setOn(true);
-      setMsg(`Set for ${time} each morning.`);
+      if (next) await setReminder(t);
+      else await turnReminderOff();
+      setOn(next);
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
     }
   };
 
-  return (
-    <>
-      <Item title="Morning reminder" desc="One gentle notification a day, at the time you choose. No badges, no evening check-ins.">
-        {readiness === 'no-push' && <p className="small">On iPhone, reminders work once Daybook is on your Home Screen: Share, then Add to Home Screen.</p>}
-        {readiness === 'no-server' && (
-          <>
-            <p className="settings-note">Waiting for the one-time server setup (How to use → Morning reminder).</p>
-            <details className="settings-more">
-              <summary>Setup: make reminder keys</summary>
-              <ReminderKeys />
-            </details>
-          </>
-        )}
-        {readiness === 'signed-out' && <p className="settings-note">Sign in under Server backup (below) first, so the server knows where to send it.</p>}
-        {readiness === 'ready' && (
-          <>
-            <label className="row settings-row">
-              <span>Time</span>
-              <input className="field field-inline" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-            </label>
-            <div className="row">
-              <button className="btn btn-primary" onClick={() => void save()}>
-                {on ? 'Update time' : 'Turn on'}
-              </button>
-              {on && (
-                <button
-                  className="btn btn-quiet small"
-                  onClick={async () => {
-                    await turnReminderOff();
-                    setOn(false);
-                    setMsg('Reminder off.');
-                  }}
-                >
-                  Turn off
-                </button>
-              )}
-            </div>
-          </>
-        )}
-        {msg && (
-          <p className="small" role="status">
-            {msg}
-          </p>
-        )}
-      </Item>
-    </>
-  );
-}
+  const hint =
+    readiness === 'no-push'
+      ? 'Add Daybook to your Home Screen first (Share, then Add to Home Screen), and open it from there.'
+      : readiness === 'signed-out'
+        ? 'Sign in under Your account first.'
+        : readiness === 'no-server'
+          ? 'Not available in this version.'
+          : null;
 
-/**
- * One-time setup step for NOTIF-1: makes the reminder key pair here, on your
- * own device. Nothing is sent anywhere; you copy each half to where it goes.
- */
-function ReminderKeys() {
-  const [keys, setKeys] = useState<{ publicKey: string; privateJwk: string } | null>(null);
-  if (!keys)
-    return (
-      <button
-        className="btn small"
-        onClick={async () => {
-          const k = await newVapidKeys();
-          setKeys({ publicKey: k.publicKey, privateJwk: JSON.stringify(k.privateJwk) });
-        }}
-      >
-        Make reminder keys (setup)
-      </button>
-    );
   return (
-    <div className="small">
-      <p>Public key, for GitHub (variable VAPID_PUBLIC_KEY):</p>
-      <p className="version">{keys.publicKey}</p>
-      <p>Private key, for Supabase only (secret VAPID_PRIVATE_JWK). Never share it:</p>
-      <p className="version">{keys.privateJwk}</p>
-    </div>
+    <Item title="Morning reminder" desc="One gentle notification a day, at your time. No badges, no evening check-ins.">
+      <div className="settings-row">
+        <label className="switch">
+          <input type="checkbox" role="switch" checked={on} disabled={readiness !== 'ready' || busy} onChange={(e) => void apply(e.target.checked)} />
+          <span aria-hidden="true" />
+          <span className="visually-hidden">Morning reminder</span>
+        </label>
+        <input
+          className="field field-inline"
+          type="time"
+          aria-label="Reminder time"
+          value={time}
+          disabled={readiness !== 'ready'}
+          onChange={(e) => {
+            setTime(e.target.value);
+            if (on && e.target.value) void apply(true, e.target.value);
+          }}
+        />
+      </div>
+      {hint && <p className="settings-note">{hint}</p>}
+      {msg && <p className="marker small">{msg}</p>}
+    </Item>
   );
 }
 

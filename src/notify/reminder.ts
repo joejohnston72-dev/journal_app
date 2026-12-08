@@ -8,14 +8,26 @@ import { fromB64url } from '../../supabase/functions/send-reminders/webpush';
  * Needs the server set up and the app on the Home Screen.
  */
 
-export const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '';
+/** The reminder's public key. Fetched from the server, so nobody has to copy keys around. */
+// Public by design (the private half stays in the server's Vault). The server's GET is the fallback.
+const BUILT_IN_KEY = 'BCTit-BmuSDOfNa3rRgJZwOHn1KmIQFnNvqWzNubDXs_rTL98JXxFc5BbJqdMeGAlJO8YvWmcXAbAQtfTBKavxQ';
+let publicKey: string | null = import.meta.env.VITE_VAPID_PUBLIC_KEY || BUILT_IN_KEY;
+async function vapidPublicKey(): Promise<string> {
+  if (publicKey) return publicKey;
+  if (!supabase) throw new Error('Daybook’s server isn’t connected yet.');
+  const { data, error } = await supabase.functions.invoke('send-reminders', { method: 'GET' });
+  const key = (data as { publicKey?: string } | null)?.publicKey;
+  if (error || !key) throw new Error('The reminder service isn’t ready on the server yet. Try again later.');
+  publicKey = key;
+  return key;
+}
 const TIME_KEY = 'daybook.reminderTime';
 
 export type ReminderReadiness = 'ready' | 'no-push' | 'no-server' | 'signed-out';
 
 export function reminderReadiness(signedIn: boolean): ReminderReadiness {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) return 'no-push';
-  if (!supabase || !VAPID_PUBLIC_KEY) return 'no-server';
+  if (!supabase) return 'no-server';
   return signedIn ? 'ready' : 'signed-out';
 }
 
@@ -27,7 +39,7 @@ async function subscription(create: boolean): Promise<PushSubscription | null> {
   const reg = await navigator.serviceWorker.ready;
   const existing = await reg.pushManager.getSubscription();
   if (existing || !create) return existing;
-  const key = fromB64url(VAPID_PUBLIC_KEY);
+  const key = fromB64url(await vapidPublicKey());
   return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key.buffer.slice(key.byteOffset, key.byteOffset + key.byteLength) as ArrayBuffer });
 }
 

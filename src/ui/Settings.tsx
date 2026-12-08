@@ -4,7 +4,7 @@ import { db } from '../db/schema';
 import { exportSnapshot, restoreSnapshot, snapshotFileName } from '../backup/snapshot';
 import { signIn, signOut, syncNow, useSyncState } from '../sync/controller';
 import { timeAgo } from '../lib/format';
-import { applyTheme, getTheme, type Theme } from '../lib/theme';
+import { applyTheme, getTheme, THEME_NAMES, type Theme } from '../lib/theme';
 import { exportFeedback, importPrompts, parsePromptText } from '../prompts/library';
 import { GENERATOR_INSTRUCTIONS } from '../prompts/generator';
 
@@ -191,9 +191,11 @@ function AppearanceSection() {
             applyTheme(t);
           }}
         >
-          <option value="dark">Morning dark</option>
-          <option value="light">Light</option>
-          <option value="system">Match iPhone</option>
+          {(Object.keys(THEME_NAMES) as Theme[]).map((t) => (
+            <option key={t} value={t}>
+              {THEME_NAMES[t]}
+            </option>
+          ))}
         </select>
       </div>
     </>

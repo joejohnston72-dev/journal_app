@@ -120,7 +120,8 @@ p {
   appearance: none;
   border: 1px solid var(--line);
   background: var(--surface-2);
-  border-radius: 999px;
+  /* Soft block (UX-4): rounded rectangle, not a pill */
+  border-radius: var(--radius-btn);
   padding: var(--s3) var(--s5);
   min-height: 44px;
   cursor: pointer;
@@ -409,7 +410,7 @@ p {
 .segmented {
   display: inline-flex;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-btn);
   padding: 2px;
   margin: calc(-1 * var(--s3)) 0 var(--s4);
 }
@@ -418,7 +419,7 @@ p {
   border: none;
   background: none;
   color: var(--muted);
-  border-radius: 999px;
+  border-radius: calc(var(--radius-btn) - 3px);
   padding: var(--s2) var(--s4);
   min-height: 36px;
   cursor: pointer;

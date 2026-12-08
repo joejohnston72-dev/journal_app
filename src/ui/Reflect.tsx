@@ -48,14 +48,23 @@ export function Reflect({ entryId, promptId, onDone, sessionId }: Props) {
               <PromptFeedback prompt={prompt} />
             </>
           )}
-          <div className="row">
-            <button className="btn btn-primary" onClick={() => void finish(true)}>
-              Done
-            </button>
-            <button className="btn btn-quiet" onClick={() => void finish(false)}>
-              Skip
-            </button>
-          </div>
+          {sessionId ? (
+            // In a session: one full-width action, and Skip sits in the stage bar.
+            <div className="stage-foot">
+              <button className="btn btn-primary btn-block" onClick={() => void finish(true)}>
+                On to meditate
+              </button>
+            </div>
+          ) : (
+            <div className="row">
+              <button className="btn btn-primary" onClick={() => void finish(true)}>
+                Done
+              </button>
+              <button className="btn btn-quiet" onClick={() => void finish(false)}>
+                Skip
+              </button>
+            </div>
+          )}
     </>
   );
   if (sessionId) return body;

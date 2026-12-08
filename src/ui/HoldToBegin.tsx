@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { strike, unlockAudio } from '../session/bell';
 import { HoldGesture } from './hold';
 
 export interface IrisOrigin {
@@ -13,13 +14,15 @@ interface Props {
   onBegin: (origin: IrisOrigin) => void;
   /** A smaller circle, e.g. Hold to close. */
   small?: boolean;
+  /** Shown inside the circle under the label, e.g. "20 min ▾". */
+  children?: ReactNode;
 }
 
 /**
  * UX-4: the still pool on Today. Hold, and the ring fills (1.5 s); let go
  * early and it drains. Full, and the page opens like an iris from here.
  */
-export function HoldToBegin({ label, onBegin, small }: Props) {
+export function HoldToBegin({ label, onBegin, small, children }: Props) {
   const ref = useRef<HTMLButtonElement>(null);
   const [holding, setHolding] = useState(false);
   const begin = useRef(onBegin);
@@ -28,6 +31,8 @@ export function HoldToBegin({ label, onBegin, small }: Props) {
     () =>
       new HoldGesture(() => {
         setHolding(false);
+        // The bowl strikes as the ring completes (Showcase 1, screen 2).
+        strike('start');
         const b = ref.current?.getBoundingClientRect();
         begin.current(b ? { x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width / 2 } : { x: innerWidth / 2, y: innerHeight / 2, r: 80 });
       }),
@@ -38,6 +43,7 @@ export function HoldToBegin({ label, onBegin, small }: Props) {
   const press = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
+    unlockAudio();
     gesture.reset();
     gesture.press();
     setHolding(true);
@@ -65,6 +71,7 @@ export function HoldToBegin({ label, onBegin, small }: Props) {
         onClick={(e) => {
           // detail 0 = keyboard or VoiceOver activation: begin straight away.
           if (e.detail === 0) {
+            unlockAudio();
             gesture.reset();
             gesture.activate();
           }
@@ -72,6 +79,7 @@ export function HoldToBegin({ label, onBegin, small }: Props) {
       >
         {label}
       </button>
+      {children}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 Scope and requirement IDs (CAP-1, DATA-1, PRM-1 …): `docs/brief.md`. Current phase: **P0 Foundations → P1 Core journal**.
 Owner is fairly technical, not a developer: explain changes in plain English.
+When referring to a document, webpage, artifact or source, always link it inline in the text (URL, or a clickable `path:line` for repo files).
 
 ## Rules (from the brief)
 1. TypeScript, React, Vite, Dexie and Supabase only. **No other packages without asking first.** (Dev/test: vitest, fake-indexeddb.)

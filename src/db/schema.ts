@@ -104,6 +104,23 @@ export interface Session {
   /** 1–5, how the session felt. */
   rating: number | null;
   note: string | null;
+  /** RIT-1: a full morning session (Arrive → Close). Older rows are session ratings only. Unindexed: no schema change. */
+  kind?: 'morning';
+  /** Minutes chosen under "How long have you got?". */
+  lengthMin?: number;
+  /** Stage reached so far, so a session left halfway can be seen as such. */
+  stage?: string;
+  /** Seconds actually sat in Meditate (RIT-2). */
+  sitSeconds?: number;
+  /** Sat in Medito rather than with the timer. */
+  guided?: boolean;
+  /** Words written this session, for Close. */
+  words?: number;
+  /** Close: "How do you feel?" */
+  feeling?: string | null;
+  /** Close: one intention for the day. */
+  intention?: string | null;
+  completedAt?: number | null;
 }
 
 /** MAP-1 node types (brief → Mind map). `person` is opt-in. */

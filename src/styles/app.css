@@ -1469,3 +1469,55 @@ html[data-nav='down']::view-transition-old(sheet) {
   font-size: var(--text-xs);
   color: var(--muted);
 }
+
+/* Quick thought menu (Showcase 1, screen 9) */
+.quick-scrim {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--deep) 90%, transparent);
+  animation: fade-in var(--dur-fast) var(--ease);
+}
+.quick-menu {
+  position: fixed;
+  right: var(--s5);
+  bottom: calc(env(safe-area-inset-bottom) + var(--s3) + 64px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  animation: fade-in var(--dur-fast) var(--ease);
+}
+.quick-item {
+  height: 46px;
+  padding: 0 var(--s4);
+  border: none;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.quick-item[data-over] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  transform: scale(1.04);
+}
+.quick-hint {
+  position: fixed;
+  left: var(--s5);
+  bottom: calc(env(safe-area-inset-bottom) + var(--s3) + 70px);
+  width: 120px;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+.dock:has(.quick-menu) .tabbar {
+  opacity: 0;
+  pointer-events: none;
+}
+.quick-add {
+  position: relative;
+}

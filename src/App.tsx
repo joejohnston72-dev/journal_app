@@ -13,6 +13,8 @@ import type { Length } from './session/plan';
 import { SessionScreen } from './ui/session/SessionScreen';
 import type { ShownPrompt } from './ui/session/PromptStage';
 import { Icon } from './ui/icons';
+import { QuickAdd } from './ui/QuickAdd';
+import { CAPTURES, type Capture } from './ui/quickMenu';
 import { Iris } from './ui/Iris';
 import { tabDirection, withTransition } from './ui/motion';
 import type { IrisOrigin } from './ui/HoldToBegin';
@@ -30,6 +32,7 @@ interface Editing {
   prompt?: string;
   promptId?: string;
   capture?: boolean;
+  kind?: { label: string; placeholder: string };
   key: number;
 }
 
@@ -50,7 +53,7 @@ export function App() {
   }, []);
 
   const [reflecting, setReflecting] = useState<{ entryId: string; promptId?: string } | null>(null);
-  const open = (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean }) => {
+  const open = (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean; kind?: { label: string; placeholder: string } }) => {
     const next = { ...opts, key: Date.now() };
     withTransition(() => setEditing(next), 'up');
   };
@@ -72,9 +75,10 @@ export function App() {
   };
 
   // CAP-1: + Quick thought, on every screen. For now a tap opens today's page; the slide-up menu comes later (CAP-2, CAP-4).
-  const quickThought = async () => {
+  const quickThought = async (c: Capture = 'thought') => {
     const e = await findTodaysEntry(db);
-    open({ entryId: e?.id, capture: true });
+    const k = CAPTURES.find((x) => x.id === c);
+    open({ entryId: e?.id, capture: true, kind: c === 'thought' || !k ? undefined : { label: k.label, placeholder: k.placeholder } });
   };
 
   // Today's page with today's prompt, from anywhere (Calendar uses it).
@@ -100,14 +104,12 @@ export function App() {
               </button>
             ))}
           </nav>
-          <button className="quick-add" aria-label="Quick thought" onClick={() => void quickThought()}>
-            <Icon name="plus" />
-          </button>
+          <QuickAdd onPick={(c) => void quickThought(c)} />
         </div>
       </div>
 
       {editing && (
-        <EntryEditor key={editing.key} entryId={editing.entryId} prompt={editing.prompt} promptId={editing.promptId} capture={editing.capture} onClose={closeEditor} />
+        <EntryEditor key={editing.key} entryId={editing.entryId} prompt={editing.prompt} promptId={editing.promptId} capture={editing.capture} kind={editing.kind} onClose={closeEditor} />
       )}
       {session && (
         <Iris key={session.id} origin={session.iris}>

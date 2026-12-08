@@ -1,0 +1,22 @@
+{
+  "prompt": "h1",
+  "input": {
+    "today": "2026-12-08",
+    "note": "# 3 March 2024\nCouldn’t sleep. I keep saying yes to things I don’t want.\n\n# 4 March 2024\nWalked to the sea. Felt lighter."
+  },
+  "expected": {
+    "format": "daybook-history",
+    "part": 1,
+    "parts": 1,
+    "entries": [
+      { "ref": "h1", "date": "2024-03-03", "title": "Saying yes", "source": "notes", "prompt": null, "text": "Couldn’t sleep. I keep saying yes to things I don’t want." },
+      { "ref": "h2", "date": "2024-03-04", "title": "The sea", "source": "notes", "prompt": null, "text": "Walked to the sea. Felt lighter." }
+    ],
+    "course": [{ "day": "2026-12-09", "text": "Where do you feel most yourself?", "why": "Next in your course", "followUp": "When did you last feel that?" }],
+    "map": [
+      { "action": "add", "type": "pattern", "label": "Saying yes", "note": "Agreeing to things to avoid friction", "quotes": [{ "entry": "h1", "quote": "I keep saying yes to things I don’t want" }], "reason": "Named directly" }
+    ],
+    "insights": [{ "kind": "shift", "text": "A restless night, then relief by the sea the next day.", "quotes": [{ "entry": "h2", "quote": "Felt lighter" }] }],
+    "echoes": []
+  }
+}

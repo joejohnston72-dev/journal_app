@@ -1867,3 +1867,17 @@ html[data-holding] * {
 .refresh-foot .field {
   width: 100%;
 }
+
+/* IMP-1: Import my history preview list. */
+.import-list {
+  list-style: none;
+  margin: var(--s2) 0;
+  padding: 0;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.import-list li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}

@@ -188,3 +188,44 @@ describe('the Claude round trip by file (LOOP-1, PRM-1, ECHO-1)', () => {
     expect(day.get('Clash')).toBe('2026-11-27');
   });
 });
+
+describe('echoes and One thing you noticed (ECHO-2, RIT-1)', () => {
+  it('analyst v3: an echo needs a quote that checks out; only https sources are kept', async () => {
+    const v3 = (await import('../src/insights/analyst/v3.samples.json')).default;
+    const { db } = await seeded();
+    await buildRequest(db);
+    const r = await applyReply(db, JSON.stringify(v3.expectedOutput));
+    expect(r.echoes).toBe(1);
+    expect(r.rejected.some((x) => x.includes('Made-up echo'))).toBe(true);
+    const echo = (await db.insights.toArray()).find((i) => i.kind === 'echo')!;
+    expect(echo.echo).toMatchObject({ name: 'Loss aversion', confidence: 'medium' });
+    expect(echo.echo!.sources.map((s) => s.url)).toEqual(['https://www.jstor.org/stable/1914185']);
+  });
+
+  it('Mine logs the echo as your own idea', async () => {
+    const { progressCounts, setInsightStatus } = await import('../src/insights/loop');
+    const v3 = (await import('../src/insights/analyst/v3.samples.json')).default;
+    const { db } = await seeded();
+    await buildRequest(db);
+    await applyReply(db, JSON.stringify(v3.expectedOutput));
+    const before = (await progressCounts(db)).ideas;
+    const echo = (await db.insights.toArray()).find((i) => i.kind === 'echo')!;
+    await setInsightStatus(db, echo.id, 'mine');
+    expect((await progressCounts(db)).ideas).toBe(before + 1);
+  });
+
+  it('Close shows the newest pattern from the last two weeks, never an echo or a dismissed one', async () => {
+    const { noticedForClose, setInsightStatus } = await import('../src/insights/loop');
+    const v3 = (await import('../src/insights/analyst/v3.samples.json')).default;
+    const { db } = await seeded();
+    const now = Date.now();
+    await buildRequest(db);
+    await applyReply(db, JSON.stringify(v3.expectedOutput), now);
+    const n = await noticedForClose(db, now);
+    expect(n?.kind).not.toBe('echo');
+    expect(n?.evidence[0]?.quote).toBeTruthy();
+    await setInsightStatus(db, n!.id, 'dismissed');
+    expect(await noticedForClose(db, now)).toBeNull();
+    expect(await noticedForClose(db, now + 15 * 86_400_000)).toBeNull();
+  });
+});

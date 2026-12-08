@@ -184,7 +184,16 @@ export interface MapProposal {
   decidedAt: number | null;
 }
 
-export type InsightKind = 'pattern' | 'idea' | 'question' | 'shift';
+export type InsightKind = 'pattern' | 'idea' | 'question' | 'shift' | 'echo';
+
+/** ECHO-2: a framework or thinker your words echo (analyst v3). Sources come from Claude and are shown for you to check. */
+export interface Echo {
+  name: string;
+  summary: string;
+  why: string;
+  confidence: 'low' | 'medium' | 'high';
+  sources: { title: string; url: string }[];
+}
 
 /** PROG-4 / MAP-5: something the analysis noticed, with the words it came from. */
 export interface Insight {
@@ -194,7 +203,10 @@ export interface Insight {
   text: string;
   evidence: Evidence[];
   nodeIds: string[];
-  status: 'new' | 'kept' | 'dismissed';
+  /** mine = you got there yourself (ECHO-2): logged as your idea, with the echo kept as prior art. */
+  status: 'new' | 'kept' | 'dismissed' | 'mine';
+  /** Only for kind 'echo'. Unindexed: no schema change. */
+  echo?: Echo;
   createdAt: number;
 }
 

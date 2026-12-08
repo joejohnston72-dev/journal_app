@@ -128,6 +128,7 @@ export function quoteIsVerbatim(quote: string, body: string): boolean {
 export interface ApplyReport {
   proposals: number;
   insights: number;
+  echoes?: number;
   prompts: number;
   promptsSkipped: number;
   rejected: string[];
@@ -269,6 +270,38 @@ export async function applyReply(db: JournalDB, rawReply: string, now = Date.now
     });
   }
 
+  // ECHO-2: at most two echoes a reply, each tied to a quote that checks out, with web sources only.
+  let echoes = 0;
+  for (const item of arr(reply.echoes).slice(0, 2)) {
+    const o = item as Raw;
+    const name = str(o?.name);
+    const summary = str(o?.summary);
+    if (!name || !summary) continue;
+    const evidence = checkQuotes([o.quote], `Echo “${name}”`);
+    if (!evidence.length) {
+      rejected.push(`Echo “${name}”: the quote isn’t word for word, so it was left out`);
+      continue;
+    }
+    const sources = arr(o.sources)
+      .map((x) => x as Raw)
+      .map((x) => ({ title: str(x?.title) ?? '', url: str(x?.url) ?? '' }))
+      .filter((x) => x.title && /^https:\/\//.test(x.url))
+      .slice(0, 3);
+    const confidence = (['low', 'medium', 'high'] as const).find((c) => c === o.confidence) ?? 'low';
+    insights.push({
+      id: newId(),
+      runId,
+      kind: 'echo',
+      text: summary,
+      evidence,
+      nodeIds: [],
+      status: 'new',
+      echo: { name: name.slice(0, 80), summary, why: str(o.why) ?? '', confidence, sources },
+      createdAt: now,
+    });
+    echoes++;
+  }
+
   const promptItems = arr(reply.prompts)
     .slice(0, 10)
     .map((x) => x as Raw)
@@ -308,18 +341,32 @@ export async function applyReply(db: JournalDB, rawReply: string, now = Date.now
     await db.analysisRuns.add(run);
     await db.meta.delete(PENDING_KEY);
   });
-  return { proposals: proposals.length, insights: insights.length, prompts: added.added, promptsSkipped: added.skipped, rejected };
+  return { proposals: proposals.length, insights: insights.length - echoes, echoes, prompts: added.added, promptsSkipped: added.skipped, rejected };
 }
 
 /** PROG-4: insights and your own ideas, counted over time. */
 export async function progressCounts(db: JournalDB): Promise<{ insights: number; ideas: number; nodes: number; runs: number }> {
   const [insights, ideas, nodes, runs] = await Promise.all([
     db.insights.filter((i) => i.status !== 'dismissed').count(),
-    db.mapNodes.filter((n) => n.type === 'idea' && n.status === 'active').count(),
+    db.mapNodes.filter((n) => n.type === 'idea' && n.status === 'active').count() as Promise<number>,
     db.mapNodes.where('status').equals('active').count(),
     db.analysisRuns.count(),
   ]);
-  return { insights, ideas, nodes, runs };
+  // An echo you marked Mine is an idea you reached yourself (ECHO-2).
+  const mine = await db.insights.filter((i) => i.status === 'mine').count();
+  return { insights, ideas: ideas + mine, nodes, runs };
+}
+
+/**
+ * RIT-1 Close, "One thing you noticed": the newest pattern, shift, question or
+ * idea from your last Claude update (two weeks at most), with one quote.
+ * Echoes stay on the Map. Never one you dismissed.
+ */
+export async function noticedForClose(db: JournalDB, now = Date.now()): Promise<Insight | null> {
+  const since = now - 14 * 86_400_000;
+  const rows = await db.insights.filter((i) => i.kind !== 'echo' && i.status !== 'dismissed' && i.createdAt >= since).toArray();
+  rows.sort((a, b) => b.createdAt - a.createdAt);
+  return rows[0] ?? null;
 }
 
 export async function setInsightStatus(db: JournalDB, id: string, status: Insight['status']): Promise<void> {

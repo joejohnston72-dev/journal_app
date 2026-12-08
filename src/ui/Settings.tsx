@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { exportSnapshot, restoreSnapshot, snapshotFileName } from '../backup/snapshot';
@@ -12,18 +12,49 @@ import { startLink } from '../session/link';
 import { newVapidKeys } from '../../supabase/functions/send-reminders/webpush';
 import { reminderOn, reminderReadiness, savedReminderTime, setReminder, turnReminderOff } from '../notify/reminder';
 
+/**
+ * Settings, grouped by what you're trying to do (owner asked for clearer, 8 Dec 2026).
+ * Each item: a title, one plain line on what it does, then its controls.
+ */
 export function Settings() {
   return (
-    <main className="screen">
+    <main className="screen settings">
       <h1>Settings</h1>
-      <SyncSection />
-      <PromptsSection />
-      <BackupSection />
-      <NotificationSection />
-      <ShortcutSection />
-      <AppearanceSection />
-      <StorageSection />
+      <Group title="Your morning">
+        <NotificationSection />
+        <ShortcutSection />
+        <AppearanceSection />
+      </Group>
+      <Group title="Keeping your writing safe">
+        <SyncSection />
+        <BackupSection />
+      </Group>
+      <Group title="Prompts">
+        <PromptsSection />
+      </Group>
+      <Group title="This phone">
+        <StorageSection />
+      </Group>
     </main>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="settings-section" aria-label={title}>
+      <h2>{title}</h2>
+      <div className="settings-group">{children}</div>
+    </section>
+  );
+}
+
+function Item({ title, desc, children }: { title: string; desc: string; children?: ReactNode }) {
+  return (
+    <div className="settings-item">
+      <p className="settings-title">{title}</p>
+      <p className="settings-desc">{desc}</p>
+      {children}
+    </div>
   );
 }
 
@@ -37,14 +68,13 @@ function SyncSection() {
 
   return (
     <>
-      <h2>Server backup</h2>
-      <div className="settings-group">
+      <Item title="Server backup" desc="Copies every entry to your own Supabase server, so nothing is lost if this phone is.">
         {s.status === 'local-only' && (
-          <p>Server backup is not set up yet, so your writing is saved on this phone only. Download a backup file below until it is.</p>
+          <p className="small">Not set up yet, so your writing is on this phone only. Use a backup file (below) until it is.</p>
         )}
         {s.status === 'signed-out' && (
           <>
-            <p>Sign in once on this phone to back up to your server. Use the email and password of the account you created in Supabase.</p>
+            <p className="small">Sign in once on this phone with the account you made in Supabase.</p>
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -70,7 +100,7 @@ function SyncSection() {
         )}
         {['idle', 'syncing', 'offline', 'error'].includes(s.status) && (
           <>
-            <p>
+            <p className="small">
               Signed in as {s.email}. Last backed up {timeAgo(s.lastSyncAt)}.
               {unsynced ? ` ${unsynced} ${unsynced === 1 ? 'entry is' : 'entries are'} waiting to back up.` : ' Everything is backed up.'}
             </p>
@@ -87,7 +117,7 @@ function SyncSection() {
           </>
         )}
         {msg && <p className="marker small">{msg}</p>}
-      </div>
+      </Item>
     </>
   );
 }
@@ -125,9 +155,7 @@ function BackupSection() {
 
   return (
     <>
-      <h2>Backup file</h2>
-      <div className="settings-group">
-        <p>A complete copy of every entry and every version, as a JSON file you keep. Save it to Files or your password manager.</p>
+      <Item title="Backup file" desc="Saves every entry and every version as one file you keep, in Files or anywhere you like.">
         <div className="row">
           <button className="btn" onClick={() => void download()}>
             Download backup
@@ -137,9 +165,9 @@ function BackupSection() {
             <input type="file" accept="application/json,.json" hidden onChange={(e) => void restore(e.target.files?.[0])} />
           </label>
         </div>
-        <p className="muted small">Restoring only adds what is missing. It never overwrites anything on this phone.</p>
+        <p className="settings-note">Restoring only adds what’s missing. It never overwrites anything on this phone.</p>
         {msg && <p className="small">{msg}</p>}
-      </div>
+      </Item>
     </>
   );
 }
@@ -167,20 +195,21 @@ function NotificationSection() {
 
   return (
     <>
-      <h2>Morning reminder</h2>
-      <div className="settings-group">
-        <p className="small">One gentle notification a day at your time. No badges, no evening check-ins.</p>
+      <Item title="Morning reminder" desc="One gentle notification a day, at the time you choose. No badges, no evening check-ins.">
         {readiness === 'no-push' && <p className="small">On iPhone, reminders work once Daybook is on your Home Screen: Share, then Add to Home Screen.</p>}
         {readiness === 'no-server' && (
           <>
-            <p className="muted small">Waiting for the one-time server setup (see How to use → Morning reminder).</p>
-            <ReminderKeys />
+            <p className="settings-note">Waiting for the one-time server setup (How to use → Morning reminder).</p>
+            <details className="settings-more">
+              <summary>Setup: make reminder keys</summary>
+              <ReminderKeys />
+            </details>
           </>
         )}
-        {readiness === 'signed-out' && <p className="muted small">Sign in under Server backup above, so the server knows where to send it.</p>}
+        {readiness === 'signed-out' && <p className="settings-note">Sign in under Server backup (below) first, so the server knows where to send it.</p>}
         {readiness === 'ready' && (
           <>
-            <label className="row">
+            <label className="row settings-row">
               <span>Time</span>
               <input className="field field-inline" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
             </label>
@@ -208,7 +237,7 @@ function NotificationSection() {
             {msg}
           </p>
         )}
-      </div>
+      </Item>
     </>
   );
 }
@@ -247,9 +276,8 @@ function ShortcutSection() {
   const [copied, setCopied] = useState(false);
   return (
     <>
-      <h2>Start my morning</h2>
-      <div className="settings-group small">
-        <p>A Shortcut can open Daybook straight into your session, from the Action Button, Siri, or when your alarm stops. In Shortcuts, add “Open URLs” with this address:</p>
+      <Item title="Start my morning" desc="Opens Daybook straight into your session from the Action Button, Siri, or when your alarm stops.">
+        <p className="settings-note">In the Shortcuts app, add “Open URLs” with this address:</p>
         <p className="version">{link}</p>
         <button
           className="btn small"
@@ -260,7 +288,7 @@ function ShortcutSection() {
         >
           {copied ? 'Copied' : 'Copy the address'}
         </button>
-      </div>
+      </Item>
     </>
   );
 }
@@ -268,27 +296,24 @@ function ShortcutSection() {
 function AppearanceSection() {
   const [theme, setTheme] = useState<Theme>(getTheme());
   return (
-    <>
-      <h2>Appearance</h2>
-      <div className="settings-group">
-        <select
-          className="field"
-          value={theme}
-          aria-label="Theme"
-          onChange={(e) => {
-            const t = e.target.value as Theme;
-            setTheme(t);
-            chooseTheme(t);
-          }}
-        >
-          {(Object.keys(THEME_NAMES) as Theme[]).map((t) => (
-            <option key={t} value={t}>
-              {THEME_NAMES[t]}
-            </option>
-          ))}
-        </select>
+    <Item title="Theme" desc="Match iPhone follows your light and dark setting. Harbour Dawn is dark; Linen is light.">
+      <div className="segmented segmented-full" role="radiogroup" aria-label="Theme">
+        {(Object.keys(THEME_NAMES) as Theme[]).map((t) => (
+          <button
+            key={t}
+            role="radio"
+            aria-checked={theme === t}
+            aria-selected={theme === t}
+            onClick={() => {
+              setTheme(t);
+              chooseTheme(t);
+            }}
+          >
+            {THEME_NAMES[t]}
+          </button>
+        ))}
       </div>
-    </>
+    </Item>
   );
 }
 
@@ -301,16 +326,14 @@ function StorageSection() {
   const standalone = window.matchMedia('(display-mode: standalone)').matches;
   return (
     <>
-      <h2>This phone</h2>
-      <div className="settings-group small">
-        <p>{count ?? 0} entries stored here.</p>
-        <p>
-          {standalone ? 'Running from the Home Screen.' : 'Running in the browser. Add to Home Screen for offline use and reminders.'}{' '}
-          {persisted ? 'Storage is marked persistent.' : 'iPhone may clear browser storage after weeks unused; the server copy is the one that counts.'}
+      <Item title="Storage" desc={`${count ?? 0} ${count === 1 ? 'entry' : 'entries'} saved on this phone.`}>
+        <p className="settings-note">
+          {persisted ? 'Storage is marked to keep. ' : 'iPhone may clear web-app storage after weeks unused; the server backup is the copy that counts. '}
+          {standalone ? 'Running from the Home Screen.' : 'Running in the browser: add Daybook to your Home Screen for offline use and reminders.'}
         </p>
-        <p>{motionStatus()}</p>
-        <p className="muted">Version {__APP_VERSION__}</p>
-      </div>
+      </Item>
+      <Item title="Screen changes" desc={motionStatus()} />
+      <Item title="Version" desc={__APP_VERSION__} />
     </>
   );
 }
@@ -326,28 +349,10 @@ function PromptsSection() {
 
   return (
     <>
-      <h2>Prompts</h2>
-      <div className="settings-group">
-        <p>
-          {counts ? `${counts.queued} prompts waiting, ${counts.total} in your library.` : ''} Nothing is ever removed from the library.
-        </p>
-        <p className="muted small">
-          New prompts usually come from updating your map (Map tab): Claude reads your entries and plans prompts that follow your threads. Use
-          this when you only want a fresh batch of prompts, or to add your own: copy your feedback, paste it into Claude, then paste the new
-          prompts below. They go onto the calendar after the ones already planned.
-        </p>
-        <div className="row">
-          <button
-            className="btn"
-            onClick={async () => {
-              const data = await exportFeedback(db);
-              await navigator.clipboard.writeText(`${GENERATOR_INSTRUCTIONS}\n\n\`\`\`json\n${JSON.stringify(data, null, 2)}\n\`\`\``);
-              setMsg('Copied. Paste it into a chat with Claude.');
-            }}
-          >
-            Copy feedback for Claude
-          </button>
-        </div>
+      <Item title="Your prompts" desc={counts ? `${counts.queued} waiting, ${counts.total} in your library. Nothing is ever removed.` : ''}>
+        <p className="settings-note">New prompts come from Map → Update with Claude, which plans them onto your calendar.</p>
+      </Item>
+      <Item title="Add your own" desc="Paste one prompt per line. They go onto the calendar after the ones already planned.">
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -361,13 +366,27 @@ function PromptsSection() {
             }
           }}
         >
-          <textarea className="field" rows={4} placeholder="Paste new prompts: one per line, or Claude’s JSON" value={paste} onChange={(e) => setPaste(e.target.value)} />
+          <textarea className="field" rows={3} placeholder="One prompt per line" value={paste} onChange={(e) => setPaste(e.target.value)} />
           <button className="btn" disabled={!paste.trim()}>
-            Add to queue
+            Add to calendar
           </button>
         </form>
-        {msg && <p className="muted small">{msg}</p>}
-      </div>
+        <details className="settings-more">
+          <summary>Only new prompts from Claude, without a map update</summary>
+          <p className="settings-note">Copies your prompt ratings and notes for Claude. Paste Claude’s list back in the box above.</p>
+          <button
+            className="btn small"
+            onClick={async () => {
+              const data = await exportFeedback(db);
+              await navigator.clipboard.writeText(`${GENERATOR_INSTRUCTIONS}\n\n\`\`\`json\n${JSON.stringify(data, null, 2)}\n\`\`\``);
+              setMsg('Copied. Paste it into a chat with Claude.');
+            }}
+          >
+            Copy for Claude
+          </button>
+        </details>
+        {msg && <p className="small">{msg}</p>}
+      </Item>
     </>
   );
 }

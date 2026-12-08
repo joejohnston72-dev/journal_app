@@ -905,7 +905,9 @@ p {
   z-index: 10;
   /* Makes the fixed editor inside clip with this layer. */
   transform: translateZ(0);
-  animation: iris-open var(--dur-iris) var(--ease) both;
+  /* backwards, not both: once open, the clip is gone, so no corner is ever cut off
+     (the iPhone's full screen can be taller than the size measured at the start). */
+  animation: iris-open var(--dur-iris) var(--ease) backwards;
 }
 @keyframes iris-open {
   from {
@@ -1169,8 +1171,18 @@ html[data-nav='down']::view-transition-old(sheet) {
 .meditate .segmented {
   margin: var(--s4) 0 0;
 }
+/* The circle and its hint sit together in the middle of the space; End the sit stays at the foot. */
+.sit-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s6);
+  min-height: 0;
+}
 .sit-ring {
-  margin: auto 0 0;
+  margin: 22px 0;
   width: 280px;
   height: 280px;
   max-width: 80vw;
@@ -1294,7 +1306,7 @@ html[data-nav='down']::view-transition-old(sheet) {
   border-radius: 22px;
 }
 .sit-hint {
-  margin: var(--s4) 0 0;
+  margin: 0;
   font-size: var(--text-sm);
   color: var(--muted);
   text-align: center;

@@ -28,3 +28,14 @@ describe('dot arc on Today (PROG-1, UX-4)', () => {
     expect(html.replace(/<[^>]+>/g, '')).not.toMatch(/\d|🔥/);
   });
 });
+
+describe('length chips (RIT-1)', () => {
+  it('four tappable chips, no dropdown, the chosen one marked', async () => {
+    const { LengthChips } = await import('../src/ui/Today');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const html = renderToStaticMarkup(<LengthChips value={30} onChange={() => {}} />);
+    expect(html).not.toContain('<select');
+    expect(html.match(/role="radio"/g)).toHaveLength(4);
+    expect(html).toMatch(/aria-checked="true"[^>]*>30/);
+  });
+});

@@ -2,6 +2,7 @@ import type { AnalysisRun, Entry, Evidence, Insight, InsightKind, JournalDB, Map
 import { newId } from '../lib/id';
 import { isDividerLine } from '../lib/sessions';
 import { importPrompts, localDay } from '../prompts/library';
+import { addDays } from '../prompts/schedule';
 import { ANALYST_VERSION } from './analyst';
 import { activeNodes, isNodeType, mapSummary } from './map';
 
@@ -36,6 +37,8 @@ export interface AnalysisRequest {
   map: string;
   promptRatings: { text: string; rating: 1 | -1 | null; skips: number; note: string | null }[];
   queued: string[];
+  /** The next 14 days with no prompt planned, for Claude to plan onto (analyst v2). */
+  freeDays: string[];
 }
 
 function cleanBody(body: string): string {
@@ -84,9 +87,17 @@ export async function buildRequest(db: JournalDB, now = new Date()): Promise<{ r
       .slice(-30)
       .map((p) => ({ text: p.text, rating: p.rating, skips: p.skipCount, note: p.feedback })),
     queued: prompts.filter((p) => p.status === 'queued').map((p) => p.text),
+    freeDays: freeDays(prompts, localDay(now)),
   };
   await db.meta.put({ key: PENDING_KEY, value: pending });
   return { request, pending };
+}
+
+function freeDays(prompts: { scheduledFor?: string | null; status: string }[], today: string, count = 14): string[] {
+  const taken = new Set(prompts.filter((p) => p.scheduledFor && p.status !== 'archived').map((p) => p.scheduledFor!));
+  const out: string[] = [];
+  for (let d = today; out.length < count; d = addDays(d, 1)) if (!taken.has(d)) out.push(d);
+  return out;
 }
 
 export async function getPendingRequest(db: JournalDB): Promise<PendingRequest | null> {
@@ -145,7 +156,7 @@ const INSIGHT_KINDS: InsightKind[] = ['pattern', 'shift', 'question', 'idea'];
 
 export async function applyReply(db: JournalDB, rawReply: string, now = Date.now()): Promise<ApplyReport> {
   const pending = await getPendingRequest(db);
-  if (!pending) throw new Error('Tap “Copy for Claude” first, then paste the reply here.');
+  if (!pending) throw new Error('Make a file for Claude first (Save for Claude), then load Claude’s reply here.');
   const reply = parseReply(rawReply);
   const runId = newId();
   const rejected: string[] = [];
@@ -265,6 +276,8 @@ export async function applyReply(db: JournalDB, rawReply: string, now = Date.now
     .map((o) => ({
       text: str(o.text)!,
       why: str(o.why),
+      day: str(o.day),
+      followUp: str(o.followUp),
       entries: arr(o.entries)
         .map((r) => (typeof r === 'string' ? bodies.get(r)?.id : undefined))
         .filter((x): x is string => !!x),

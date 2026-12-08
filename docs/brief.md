@@ -21,6 +21,14 @@ Platform (decided 20 Nov): a web app now, wrapped as a native app later. This re
 the Mac blocker for v1; widgets, Siri, Apple Health and locked-phone bells wait for the
 wrapper. See Platform below.
 
+Decided 8 Dec 2026 (owner), overriding the rows below where they differ:
+- No paid Claude API. Claude work is a round trip by file: Daybook saves one file with
+  the prompt and data, the owner gives it to Claude, and loads Claude's reply back. That
+  reply plans the prompt calendar, the questions back on Reflect and map suggestions.
+- Voice transcription (CAP-2 audio), Photo (CAP-3) and Scan (CAP-4) are dropped. The
+  iPhone keyboard's dictation covers speaking an entry.
+- The session's Arrive (coffee brew) stage is removed; sessions start at the prompt.
+
 Product principles
    1. Never lose a word. Local-first storage, save on every keystroke, revision history, three
       independent copies.
@@ -328,7 +336,7 @@ also works on its own. The minimum meditation feature is a timer with bells that
 working with the phone locked and logs to Apple Health.
 
 Session flow
-   1. Arrive (optional, 1 min). Open from the Home Screen, the Action Button (via a
+   1. Arrive (removed 8 Dec 2026 at the owner's request; the session starts at Prompt). Arrive (optional, 1 min). Open from the Home Screen, the Action Button (via a
        Shortcut) or the reminder. A slow breath pacer while the coffee brews; one tap skips
        it.
    2. Prompt. Today's prompt, a one-line “why this prompt”, and a context card when

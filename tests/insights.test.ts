@@ -79,7 +79,7 @@ describe('insights loop (LOOP-1)', () => {
 
   it('refuses a reply without a request, and rubbish replies', async () => {
     const { db } = await seeded();
-    await expect(applyReply(db, '{}')).rejects.toThrow(/Copy for Claude/);
+    await expect(applyReply(db, '{}')).rejects.toThrow(/Save for Claude/);
     await buildRequest(db);
     await expect(applyReply(db, 'sorry, I cannot')).rejects.toThrow(/whole JSON/);
   });
@@ -147,5 +147,44 @@ describe('mind map (MAP-2, MAP-3) never loses anything', () => {
       expect(p.x).toBeGreaterThanOrEqual(0);
       expect(p.x).toBeLessThanOrEqual(600);
     }
+  });
+});
+
+describe('the Claude round trip by file (LOOP-1, PRM-1, ECHO-1)', () => {
+  it('one file: the instructions, then the data, with the free days to plan', async () => {
+    const { claudeFileText, claudeFileName } = await import('../src/insights/exchange');
+    const { ANALYST_INSTRUCTIONS } = await import('../src/insights/analyst');
+    const { db } = await seeded();
+    const { request } = await buildRequest(db, new Date(2026, 10, 26, 8));
+    expect(request.freeDays).toHaveLength(14);
+    expect(request.freeDays[0]).toBe('2026-11-26');
+    const text = claudeFileText(request);
+    expect(text.startsWith(ANALYST_INSTRUCTIONS)).toBe(true);
+    expect(text).toContain('"format": "journal-analysis-request"');
+    expect(claudeFileName('2026-11-26')).toBe('daybook-for-claude-2026-11-26.md');
+  });
+
+  it('analyst v2 reply puts each prompt on its day and keeps the question back', async () => {
+    const v2 = (await import('../src/insights/analyst/v2.samples.json')).default;
+    const { db } = await seeded();
+    const now = new Date(2026, 10, 26, 8).getTime();
+    await buildRequest(db, new Date(now));
+    const r = await applyReply(db, JSON.stringify(v2.expectedOutput), now);
+    expect(r.prompts).toBe(2);
+    const byText = new Map((await db.prompts.toArray()).map((p) => [p.text, p]));
+    expect(byText.get(v2.expectedOutput.prompts[0]!.text)).toMatchObject({ scheduledFor: '2026-11-26', followUp: 'What would you say on the call if it went well?' });
+    expect(byText.get(v2.expectedOutput.prompts[1]!.text)?.scheduledFor).toBe('2026-11-27');
+  });
+
+  it('a past or already-taken day is ignored; the prompt gets the next free day instead', async () => {
+    const { importPrompts } = await import('../src/prompts/library');
+    const db = freshDb();
+    const now = new Date(2026, 10, 26, 8).getTime();
+    await importPrompts(db, [{ text: 'First', day: '2026-11-28' }], 'claude', null, now);
+    await importPrompts(db, [{ text: 'Old', day: '2026-11-01' }, { text: 'Clash', day: '2026-11-28' }], 'claude', null, now);
+    const day = new Map((await db.prompts.toArray()).map((p) => [p.text, p.scheduledFor]));
+    expect(day.get('First')).toBe('2026-11-28');
+    expect(day.get('Old')).toBe('2026-11-26');
+    expect(day.get('Clash')).toBe('2026-11-27');
   });
 });

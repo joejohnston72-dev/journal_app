@@ -3,16 +3,15 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { StageBar } from '../src/ui/session/StageBar';
 import { PromptStage } from '../src/ui/session/PromptStage';
 import { CloseStage, FEELINGS } from '../src/ui/session/CloseStage';
-import { breathPhase } from '../src/session/breath';
 import { guidedShortcut, mindfulShortcut } from '../src/session/shortcuts';
 import { LIGHTER_PROMPTS, lighterPrompt } from '../src/prompts/starter';
 
 const noop = () => {};
 
 describe('Session mode screens (RIT-1, RIT-2)', () => {
-  it('stage bar: six segments, the current one part-filled, and a way out', () => {
+  it('stage bar: five segments, the current one part-filled, and a way out', () => {
     const html = renderToStaticMarkup(<StageBar stage="write" progress={0.5} onLeave={noop} onSkip={noop} />);
-    expect(html.match(/class="stage-seg"/g)).toHaveLength(6);
+    expect(html.match(/class="stage-seg"/g)).toHaveLength(5);
     expect(html).toContain('scaleX(1)');
     expect(html).toContain('scaleX(0.5)');
     expect(html).toContain('aria-valuetext="Write"');
@@ -38,13 +37,6 @@ describe('Session mode screens (RIT-1, RIT-2)', () => {
   it('close never scolds when nothing was written or sat', () => {
     const html = renderToStaticMarkup(<CloseStage words={0} sitMinutes={0} onClose={noop} />);
     expect(html).not.toMatch(/0 words|0 min/);
-  });
-
-  it('breath pacer: 4 seconds in, 6 out', () => {
-    expect(breathPhase(0).phase).toBe('in');
-    expect(breathPhase(3999).phase).toBe('in');
-    expect(breathPhase(4000).phase).toBe('out');
-    expect(breathPhase(10_000).phase).toBe('in');
   });
 
   it('Lighter gives a different gentle prompt each time', () => {

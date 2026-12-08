@@ -2,8 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type MapNode, type MapProposal, type NodeType } from '../db/schema';
 import { shortDate } from '../lib/format';
-import { ANALYST_INSTRUCTIONS } from '../insights/analyst';
-import { applyReply, buildRequest, entriesToAnalyse, progressCounts, setInsightStatus, type ApplyReport } from '../insights/loop';
+import { claudeFileName, claudeFileText, readReplyFile, shareFile } from '../insights/exchange';
+import { applyReply, buildRequest, getPendingRequest, entriesToAnalyse, progressCounts, setInsightStatus, type ApplyReport } from '../insights/loop';
 import {
   NODE_TYPES,
   acceptProposal,
@@ -71,6 +71,8 @@ export function MapScreen({ onOpenEntry }: Props) {
 function LoopCard() {
   const waiting = useLiveQuery(async () => (await entriesToAnalyse(db)).length, []);
   const lastRun = useLiveQuery(() => db.analysisRuns.orderBy('createdAt').last(), []);
+  // A file already went to Claude (even before the app was closed): keep the way back open.
+  const pending = useLiveQuery(() => getPendingRequest(db), []);
   const [stage, setStage] = useState<'idle' | 'copied'>('idle');
   const [paste, setPaste] = useState('');
   const [busy, setBusy] = useState(false);
@@ -78,19 +80,28 @@ function LoopCard() {
   const [err, setErr] = useState<string | null>(null);
   const [showRead, setShowRead] = useState(false);
 
-  const copy = async () => {
+  const prepare = async () => {
     setErr(null);
     setReport(null);
     const { request } = await buildRequest(db);
-    await navigator.clipboard.writeText(`${ANALYST_INSTRUCTIONS}\n\n\`\`\`json\n${JSON.stringify(request, null, 2)}\n\`\`\``);
+    return { text: claudeFileText(request), name: claudeFileName(request.today) };
+  };
+  const save = async () => {
+    const f = await prepare();
+    const how = await shareFile(f.name, f.text);
+    if (how !== 'cancelled') setStage('copied');
+  };
+  const copy = async () => {
+    const f = await prepare();
+    await navigator.clipboard.writeText(f.text);
     setStage('copied');
   };
 
-  const apply = async () => {
+  const apply = async (text = paste) => {
     setErr(null);
     setBusy(true);
     try {
-      setReport(await applyReply(db, paste));
+      setReport(await applyReply(db, text));
       setPaste('');
       setStage('idle');
     } catch (e) {
@@ -99,38 +110,50 @@ function LoopCard() {
       setBusy(false);
     }
   };
+  const load = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      await apply(await readReplyFile(f));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   return (
-    <section className="card" aria-label="Update your map">
-      <p className="eyebrow">Update your map</p>
+    <section className="card" aria-label="Update with Claude">
+      <p className="eyebrow">Update with Claude</p>
       <p>
         {waiting === undefined
           ? ''
           : waiting === 0
-            ? 'Your map is up to date with your entries.'
-            : `${waiting} ${waiting === 1 ? 'entry' : 'entries'} since your map last updated.`}
+            ? 'Your map is up to date with your entries. You can still plan next week’s prompts.'
+            : `${waiting} ${waiting === 1 ? 'entry' : 'entries'} since your last update.`}
       </p>
       <p className="muted small">
-        Claude reads your newest entries and the map, suggests changes for you to approve, notes what it sees, and writes new prompts that follow
-        your threads. Everything you’ve written since the last update is sent, private entries included. Entries in the bin are not.
+        Save a file, drop it into Claude, then load Claude’s reply here. The reply plans your next week of prompts, adds a question back for after
+        you write, and suggests map changes for you to approve. Everything you’ve written since the last update goes in the file, private entries
+        included. Entries in the bin don’t.
       </p>
-      {stage === 'idle' ? (
-        <button className="btn btn-primary" disabled={!waiting} onClick={() => void copy()}>
-          Copy for Claude
+      <div className="row">
+        <button className="btn btn-primary" onClick={() => void save()}>
+          Save for Claude
         </button>
-      ) : (
-        <>
-          <p className="small">Copied. Paste it into a chat with Claude, then paste Claude’s reply here.</p>
-          <textarea className="field" rows={4} placeholder="Paste Claude’s reply" value={paste} onChange={(e) => setPaste(e.target.value)} />
-          <div className="row">
-            <button className="btn btn-primary" disabled={!paste.trim() || busy} onClick={() => void apply()}>
-              {busy ? 'Checking…' : 'Add to my map'}
-            </button>
-            <button className="btn btn-quiet small" onClick={() => void copy()}>
-              Copy again
-            </button>
-          </div>
-        </>
+        <button className="btn btn-quiet small" onClick={() => void copy()}>
+          Copy instead
+        </button>
+      </div>
+      {(stage === 'copied' || pending) && (
+        <div className="loop-back">
+          <p className="small">Now give it to Claude. When it replies, load its file or paste its reply.</p>
+          <label className="btn">
+            Load Claude’s reply file
+            <input type="file" accept=".json,.txt,.md,application/json,text/plain,text/markdown" className="visually-hidden" onChange={(e) => void load(e.target.files?.[0])} />
+          </label>
+          <textarea className="field" rows={3} placeholder="Or paste Claude’s reply" value={paste} onChange={(e) => setPaste(e.target.value)} />
+          <button className="btn btn-primary" disabled={!paste.trim() || busy} onClick={() => void apply()}>
+            {busy ? 'Checking…' : 'Add to Daybook'}
+          </button>
+        </div>
       )}
       {err && <p className="marker small">{err}</p>}
       {report && (

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { canAnimate, tabDirection, withTransition } from '../src/ui/motion';
+import { canAnimate, motionStatus, tabDirection, withTransition } from '../src/ui/motion';
 
 const css = readFileSync(new URL('../src/styles/app.css', import.meta.url), 'utf8');
 const ORDER = ['today', 'journal', 'map', 'settings'] as const;
@@ -43,20 +43,31 @@ describe('moving between screens (UX-2)', () => {
     expect(update).toHaveBeenCalledTimes(1);
   });
 
-  it('Reduce Motion: no transition, the change is instant', () => {
-    const { doc, startViewTransition } = fakeDoc(true);
+  it('Reduce Motion: a cross-fade, never a slide, and Settings says why', () => {
+    const { doc, root, startViewTransition } = fakeDoc(true);
     const g = globalThis as { matchMedia?: unknown };
     const before = g.matchMedia;
     g.matchMedia = () => ({ matches: true });
     const update = vi.fn();
     withTransition(update, 'forward', doc);
-    expect(startViewTransition).not.toHaveBeenCalled();
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
+    expect(root.dataset.nav).toBe('fade');
     expect(update).toHaveBeenCalledTimes(1);
+    expect(motionStatus(doc)).toMatch(/Reduce Motion is on/);
     g.matchMedia = before;
+    expect(motionStatus(doc)).toMatch(/on\.$/);
+    expect(motionStatus(fakeDoc(false).doc)).toMatch(/iOS 18/);
+  });
+
+  it('the cross-fade keeps its time under Reduce Motion', () => {
+    const tokens = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
+    const reduce = tokens.slice(tokens.indexOf('prefers-reduced-motion'));
+    expect(tokens).toMatch(/--dur-fade:\s*400ms/);
+    expect(reduce).not.toMatch(/--dur-fade/);
   });
 
   it('motion stays calm: shared timing tokens, small drifts, nothing bounces', () => {
-    expect(css).toMatch(/::view-transition-old\(\*\),\s*::view-transition-new\(\*\)\s*\{\s*animation-duration:\s*var\(--dur\);\s*animation-timing-function:\s*var\(--ease\);/);
+    expect(css).toMatch(/::view-transition-old\(\*\),\s*::view-transition-new\(\*\)\s*\{\s*animation-duration:\s*var\(--dur-fade\);\s*animation-timing-function:\s*var\(--ease\);/);
     for (const m of css.matchAll(/translate[XY]\((-?\d+)px\)/g)) expect(Math.abs(Number(m[1]))).toBeLessThanOrEqual(48);
     const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(rules).not.toMatch(/cubic-bezier\([^)]*-\d|bounce|elastic/i);

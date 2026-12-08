@@ -21,7 +21,7 @@ export async function startMorning(db: JournalDB, opts: { promptId: string | nul
     note: null,
     kind: 'morning',
     lengthMin: opts.length,
-    stage: 'arrive',
+    stage: 'prompt',
     sitSeconds: 0,
     words: 0,
     feeling: null,
@@ -38,7 +38,7 @@ export async function updateMorning(db: JournalDB, id: string, patch: Progress):
   await db.sessions.update(id, patch);
 }
 
-/** Arrive: what you set out to do yesterday, if you set an intention. */
+/** Prompt stage: what you set out to do yesterday, if you set an intention. */
 export async function yesterdaysIntention(db: JournalDB, now = new Date()): Promise<string | null> {
   const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
   const rows = await db.sessions.where('date').equals(localDay(y)).toArray();
@@ -52,7 +52,7 @@ export interface OnThisDay {
   excerpt: string;
 }
 
-/** Arrive: a line from this date in an earlier year. Never from the bin. */
+/** Prompt stage: a line from this date in an earlier year. Never from the bin. */
 export async function onThisDay(db: JournalDB, now = new Date()): Promise<OnThisDay | null> {
   const md = localDay(now).slice(5);
   const year = now.getFullYear();

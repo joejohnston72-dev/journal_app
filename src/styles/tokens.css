@@ -38,6 +38,8 @@
   --ease: cubic-bezier(0.45, 0, 0.55, 1);
   --dur-fast: 300ms;
   --dur: 400ms;
+  /* Screen changes. Not zeroed by Reduce Motion: a cross-fade has no movement. */
+  --dur-fade: 400ms;
   --dur-slow: 500ms;
   /* Hold to begin: the ring fills, then the page opens like an iris */
   --dur-hold: 1500ms;

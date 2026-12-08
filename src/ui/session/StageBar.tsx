@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '../icons';
 import { STAGE_LABEL, stageBar, type Stage } from '../../session/plan';
 
-/** RIT-1: First Light's stage bar. Six thin segments; the current one fills as it goes. */
+/** RIT-1: First Light's stage bar. Five thin segments; the current one fills as it goes. */
 export function StageBar({ stage, progress, detail, status, onLeave, onSkip }: { stage: Stage; progress: number; detail?: string; status?: ReactNode; onLeave: () => void; onSkip?: () => void }) {
   const segs = stageBar(stage, progress);
   return (

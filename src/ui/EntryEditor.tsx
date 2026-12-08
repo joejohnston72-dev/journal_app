@@ -22,9 +22,11 @@ interface Props {
   onClose: (savedEntryId?: string, wrote?: boolean) => void;
   /** RIT-1: Session mode shows its stage bar above the page. */
   top?: ReactNode;
+  /** CAP-1 Quick thought menu: the kind of capture, e.g. "Link or quote". Starts its own session on today's page. */
+  kind?: { label: string; placeholder: string };
 }
 
-export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top }: Props) {
+export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top, kind }: Props) {
   const [id] = useState(() => entryId ?? newId());
   const entry = useLiveQuery(() => db.entries.get(id), [id]);
   // PRM-7: an entry opened from the Journal or Calendar still shows the prompt it answered.
@@ -54,9 +56,10 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top }
     }
     if (capture && !autoChecked.current) {
       autoChecked.current = true;
-      if (entry.body.trim() && Date.now() - entry.updatedAt >= NEW_SESSION_GAP_MS) setPending(sessionLabel());
+      if (entry.body.trim() && kind) setPending(`${kind.label} · ${sessionLabel()}`);
+      else if (entry.body.trim() && Date.now() - entry.updatedAt >= NEW_SESSION_GAP_MS) setPending(sessionLabel());
     }
-  }, [entry, capture]);
+  }, [entry, capture, kind]);
 
   const flush = useCallback(() => {
     clearTimeout(timer.current);
@@ -190,7 +193,7 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top }
                   last={last}
                   onChange={(v) => onSession(i, v)}
                   onBlur={() => void flush()}
-                  placeholder={text === null ? '' : i === 0 ? 'Begin anywhere.' : last ? 'Carry on…' : ''}
+                  placeholder={text === null ? '' : last && kind ? kind.placeholder : i === 0 ? 'Begin anywhere.' : last ? 'Carry on…' : ''}
                   focus={last && (!entryId || (text !== null && (capture || pending !== null)))}
                   focusKey={pending ?? ''}
                   loading={text === null}

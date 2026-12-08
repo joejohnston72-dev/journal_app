@@ -71,7 +71,7 @@ The reminder needs a small server job, because an iPhone only shows web-app noti
 1. Make a project at [supabase.com](https://supabase.com/dashboard).
 2. Open **SQL Editor**. Paste and run each file in [supabase/migrations](../supabase/migrations), oldest first.
 3. Open **Authentication → Users → Add user**, and add your email with a password.
-4. On GitHub, open the repo's **Settings → Secrets and variables → Actions → Variables**. Add `SUPABASE_URL` (Project Settings → API → Project URL) and `SUPABASE_ANON_KEY` (the anon public key).
+4. On GitHub, open the repo's **Settings → Secrets and variables → Actions → Variables**. Add `SUPABASE_URL2` (Project Settings → API → Project URL) and `SUPABASE_ANON_KEY2` (the anon public key).
 
 **B. The reminder**
 1. In Daybook, open **Settings → Morning reminder → Make reminder keys**. Keep that screen open.

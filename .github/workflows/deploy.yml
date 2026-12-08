@@ -30,8 +30,8 @@ jobs:
           VITE_BASE: /${{ github.event.repository.name }}/
           # Repository variables (Settings → Secrets and variables → Actions → Variables).
           # Publishable values only; empty = local-only build.
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL2 }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY2 }}
           # Public half of the reminder keys (NOTIF-1). Safe to publish.
           VITE_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
       - uses: actions/configure-pages@v5

@@ -9,6 +9,8 @@ import { exportFeedback, importPrompts, parsePromptText } from '../prompts/libra
 import { GENERATOR_INSTRUCTIONS } from '../prompts/generator';
 import { motionStatus } from './motion';
 import { startLink } from '../session/link';
+import { newVapidKeys } from '../../supabase/functions/send-reminders/webpush';
+import { reminderOn, reminderReadiness, savedReminderTime, setReminder, turnReminderOff } from '../notify/reminder';
 
 export function Settings() {
   return (
@@ -143,38 +145,99 @@ function BackupSection() {
 }
 
 function NotificationSection() {
-  const supported = 'Notification' in window && 'serviceWorker' in navigator;
-  const [perm, setPerm] = useState(supported ? Notification.permission : 'denied');
+  const sync = useSyncState();
+  const readiness = reminderReadiness(sync.email !== null);
+  const [time, setTime] = useState(savedReminderTime);
+  const [on, setOn] = useState<boolean | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    if (readiness === 'ready') void reminderOn().then(setOn);
+  }, [readiness]);
 
-  const test = async () => {
-    const p = await Notification.requestPermission();
-    setPerm(p);
-    if (p !== 'granted') return;
-    const reg = await navigator.serviceWorker.ready;
-    await reg.showNotification('Good morning', {
-      body: 'This is how your daily reminder will look.',
-      icon: `${import.meta.env.BASE_URL}icons/icon-192.png`,
-      tag: 'test',
-    });
+  const save = async () => {
+    setMsg(null);
+    try {
+      await setReminder(time);
+      setOn(true);
+      setMsg(`Set for ${time} each morning.`);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    }
   };
 
   return (
     <>
-      <h2>Reminders</h2>
+      <h2>Morning reminder</h2>
       <div className="settings-group">
-        {!supported ? (
-          <p>On iPhone, reminders work once the app is on your Home Screen: Share, then Add to Home Screen.</p>
-        ) : (
+        <p className="small">One gentle notification a day at your time. No badges, no evening check-ins.</p>
+        {readiness === 'no-push' && <p className="small">On iPhone, reminders work once Daybook is on your Home Screen: Share, then Add to Home Screen.</p>}
+        {readiness === 'no-server' && (
           <>
-            <p>One gentle reminder a day, no badges. Scheduling arrives in the next phase; check your phone shows notifications from the app.</p>
-            <button className="btn" onClick={() => void test()}>
-              Send a test notification
-            </button>
-            {perm === 'denied' && <p className="muted small">Notifications are off for this app in iPhone Settings.</p>}
+            <p className="muted small">Waiting for the one-time server setup (see How to use → Morning reminder).</p>
+            <ReminderKeys />
           </>
+        )}
+        {readiness === 'signed-out' && <p className="muted small">Sign in under Server backup above, so the server knows where to send it.</p>}
+        {readiness === 'ready' && (
+          <>
+            <label className="row">
+              <span>Time</span>
+              <input className="field field-inline" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            </label>
+            <div className="row">
+              <button className="btn btn-primary" onClick={() => void save()}>
+                {on ? 'Update time' : 'Turn on'}
+              </button>
+              {on && (
+                <button
+                  className="btn btn-quiet small"
+                  onClick={async () => {
+                    await turnReminderOff();
+                    setOn(false);
+                    setMsg('Reminder off.');
+                  }}
+                >
+                  Turn off
+                </button>
+              )}
+            </div>
+          </>
+        )}
+        {msg && (
+          <p className="small" role="status">
+            {msg}
+          </p>
         )}
       </div>
     </>
+  );
+}
+
+/**
+ * One-time setup step for NOTIF-1: makes the reminder key pair here, on your
+ * own device. Nothing is sent anywhere; you copy each half to where it goes.
+ */
+function ReminderKeys() {
+  const [keys, setKeys] = useState<{ publicKey: string; privateJwk: string } | null>(null);
+  if (!keys)
+    return (
+      <button
+        className="btn small"
+        onClick={async () => {
+          const k = await newVapidKeys();
+          setKeys({ publicKey: k.publicKey, privateJwk: JSON.stringify(k.privateJwk) });
+        }}
+      >
+        Make reminder keys (setup)
+      </button>
+    );
+  return (
+    <div className="small">
+      <p>Public key, for GitHub (variable VAPID_PUBLIC_KEY):</p>
+      <p className="version">{keys.publicKey}</p>
+      <p>Private key, for Supabase only (secret VAPID_PRIVATE_JWK). Never share it:</p>
+      <p className="version">{keys.privateJwk}</p>
+    </div>
   );
 }
 

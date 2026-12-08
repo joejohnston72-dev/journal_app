@@ -109,8 +109,10 @@ Each step is one feature on its own branch, with tests and a plain-English pull 
 - The reply is what the app runs on until the next round trip: each prompt lands on the day Claude planned (from `freeDays`, never a past or taken day), each carries a question back shown on Reflect, and map changes wait for approval. Every quote is checked word for word.
 - Not yet: echo cards with Explore, Mine or Dismiss, and "One thing you noticed" on Close. Both can come from the same reply in a later analyst version.
 
-### 7. The remaining new ideas (NOTIF, RIT)
-- Morning reminder (Web Push), Action Button Shortcut, Gentle return, Paper-first mornings, Intention for the day, Yesterday's thread.
+### 7. The remaining new ideas (NOTIF, RIT, UX-3). Built 8 Dec
+- Yesterday's thread (a line from yesterday's page, with yesterday's intention, under the prompt), Intention for the day (on Today until 6 pm), Gentle return (after 3+ days away: "Welcome back", a light prompt, 10 min preselected, no counts), Paper-first mornings ("On paper today": Write becomes a quiet timer; it counts as a written morning; no scan, as Scan was dropped).
+- Start my morning: `?begin` opens straight into the session; the Shortcut steps are in [how-to-use](how-to-use.md).
+- Morning reminder (NOTIF-1): built with no new packages. Table and RLS in [20261208000000_push_reminders.sql](../supabase/migrations/20261208000000_push_reminders.sql), sender in [supabase/functions/send-reminders](../supabase/functions/send-reminders) (Web Push with WebCrypto), Settings → Morning reminder. Waits on the owner's one-time setup in [how-to-use](how-to-use.md), part A (Supabase isn't connected on the live site yet) and part B.
 
 ### 8. Later: native wrapper (brief phase P6)
 - Needs a current Mac, and Capacitor, which is a new package to approve.

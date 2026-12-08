@@ -1,0 +1,75 @@
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { HoldGesture } from './hold';
+
+export interface IrisOrigin {
+  x: number;
+  y: number;
+  /** Radius of the circle the page opens from. */
+  r: number;
+}
+
+interface Props {
+  label: string;
+  onBegin: (origin: IrisOrigin) => void;
+}
+
+/**
+ * UX-4: the still pool on Today. Hold, and the ring fills (1.5 s); let go
+ * early and it drains. Full, and the page opens like an iris from here.
+ */
+export function HoldToBegin({ label, onBegin }: Props) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [holding, setHolding] = useState(false);
+  const begin = useRef(onBegin);
+  begin.current = onBegin;
+  const [gesture] = useState(
+    () =>
+      new HoldGesture(() => {
+        setHolding(false);
+        const b = ref.current?.getBoundingClientRect();
+        begin.current(b ? { x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width / 2 } : { x: innerWidth / 2, y: innerHeight / 2, r: 80 });
+      }),
+  );
+  // Coming back to Today later: ready to hold again.
+  useEffect(() => () => gesture.reset(), [gesture]);
+
+  const press = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    gesture.reset();
+    gesture.press();
+    setHolding(true);
+  };
+  const release = () => {
+    gesture.release();
+    setHolding(false);
+  };
+
+  return (
+    <div className="hold" data-holding={holding || undefined}>
+      <svg className="hold-ring" viewBox="0 0 232 232" aria-hidden="true">
+        <circle cx="116" cy="116" r="112" className="hold-track" />
+        <circle cx="116" cy="116" r="112" className="hold-fill" pathLength={100} />
+        <circle cx="116" cy="116" r="96" className="hold-halo" />
+      </svg>
+      <button
+        ref={ref}
+        className="hold-button"
+        onPointerDown={press}
+        onPointerUp={release}
+        onPointerCancel={release}
+        onLostPointerCapture={release}
+        onContextMenu={(e) => e.preventDefault()}
+        onClick={(e) => {
+          // detail 0 = keyboard or VoiceOver activation: begin straight away.
+          if (e.detail === 0) {
+            gesture.reset();
+            gesture.activate();
+          }
+        }}
+      >
+        {label}
+      </button>
+    </div>
+  );
+}

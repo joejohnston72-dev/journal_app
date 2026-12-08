@@ -5,12 +5,13 @@ import { longDate } from '../lib/format';
 import { findTodaysEntry } from '../db/entries';
 import { getStreak } from '../progress/streaks';
 import { DotArc } from './DotArc';
+import { HoldToBegin, type IrisOrigin } from './HoldToBegin';
 import { loopStatus, type LoopStatus } from '../insights/due';
 import { Icon } from './icons';
 import { fallbackPrompt, localDay, ratePrompt, skipPrompt, todaysPrompt } from '../prompts/library';
 
 interface Props {
-  onWrite: (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean }) => void;
+  onWrite: (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean; iris?: IrisOrigin }) => void;
   /** Opens the Map tab, where the copy-and-paste update with Claude lives. */
   onUpdateMap: () => void;
   /** UX-4: Settings lives behind a button at the top of Today. */
@@ -52,12 +53,10 @@ export function Today({ onWrite, onUpdateMap, onSettings }: Props) {
         {served?.why && <p className="letter-why">— {served.why}</p>}
       </section>
       <div className="today-begin">
-        <button
-          className="btn btn-primary"
-          onClick={() => onWrite({ entryId: todays?.id, prompt: text, promptId: served?.id, capture: true })}
-        >
-          {todays ? 'Continue writing' : 'Write'}
-        </button>
+        <HoldToBegin
+          label={todays ? 'Hold to continue' : 'Hold to begin'}
+          onBegin={(iris) => onWrite({ entryId: todays?.id, prompt: text, promptId: served?.id, capture: true, iris })}
+        />
       </div>
       {streak && <DotArc streak={streak} />}
       {served && served.status !== 'answered' && (

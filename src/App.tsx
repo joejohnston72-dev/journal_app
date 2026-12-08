@@ -9,6 +9,8 @@ import { db } from './db/schema';
 import { findTodaysEntry } from './db/entries';
 import { todaysPrompt } from './prompts/library';
 import { Icon } from './ui/icons';
+import { Iris } from './ui/Iris';
+import type { IrisOrigin } from './ui/HoldToBegin';
 
 type Tab = 'today' | 'journal' | 'map' | 'settings';
 /** UX-4: the floating pill. Settings lives behind a button at the top of Today. */
@@ -23,6 +25,8 @@ interface Editing {
   prompt?: string;
   promptId?: string;
   capture?: boolean;
+  /** Opened by Hold to begin: the page opens like an iris from the button. */
+  iris?: IrisOrigin;
   key: number;
 }
 
@@ -36,7 +40,7 @@ export function App() {
   }, []);
 
   const [reflecting, setReflecting] = useState<{ entryId: string; promptId?: string } | null>(null);
-  const open = (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean }) => setEditing({ ...opts, key: Date.now() });
+  const open = (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean; iris?: IrisOrigin }) => setEditing({ ...opts, key: Date.now() });
   const closeEditor = (savedEntryId?: string, wrote?: boolean) => {
     // Only sessions started from today's prompt, where something was written, get the close step.
     if (savedEntryId && wrote && editing?.prompt) setReflecting({ entryId: savedEntryId, promptId: editing.promptId });
@@ -76,7 +80,9 @@ export function App() {
       </div>
 
       {editing && (
-        <EntryEditor key={editing.key} entryId={editing.entryId} prompt={editing.prompt} promptId={editing.promptId} capture={editing.capture} onClose={closeEditor} />
+        <Iris key={editing.key} origin={editing.iris}>
+          <EntryEditor entryId={editing.entryId} prompt={editing.prompt} promptId={editing.promptId} capture={editing.capture} onClose={closeEditor} />
+        </Iris>
       )}
       {reflecting && <Reflect entryId={reflecting.entryId} promptId={reflecting.promptId} onDone={() => setReflecting(null)} />}
     </div>

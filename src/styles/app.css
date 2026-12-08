@@ -766,3 +766,81 @@ p {
 .timeline li {
   padding: var(--s1) 0;
 }
+
+/* Hold to begin (UX-4): the ring fills while you hold, drains if you let go */
+.hold {
+  position: relative;
+  width: 232px;
+  height: 232px;
+  max-width: 70vw;
+  max-height: 70vw;
+}
+.hold-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.hold-track,
+.hold-fill,
+.hold-halo {
+  fill: none;
+}
+.hold-track {
+  stroke: var(--line);
+  stroke-width: 3;
+}
+.hold-halo {
+  stroke: var(--accent);
+  stroke-width: 1;
+  opacity: 0.25;
+}
+.hold-fill {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset var(--dur-fast) var(--ease);
+}
+.hold[data-holding] .hold-fill {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--dur-hold) linear;
+}
+.hold-button {
+  position: absolute;
+  inset: 15.5%;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  transition: transform var(--dur) var(--ease);
+}
+.hold[data-holding] .hold-button {
+  transform: scale(0.97);
+}
+
+/* The iris: the writing page opens from the button, past the screen edges */
+.iris {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  /* Makes the fixed editor inside clip with this layer. */
+  transform: translateZ(0);
+  animation: iris-open var(--dur-iris) var(--ease) both;
+}
+@keyframes iris-open {
+  from {
+    clip-path: circle(var(--iris-from) at var(--iris-x) var(--iris-y));
+  }
+  to {
+    clip-path: circle(var(--iris-to) at var(--iris-x) var(--iris-y));
+  }
+}

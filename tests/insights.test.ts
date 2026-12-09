@@ -229,3 +229,17 @@ describe('echoes and One thing you noticed (ECHO-2, RIT-1)', () => {
     expect(await noticedForClose(db, now + 15 * 86_400_000)).toBeNull();
   });
 });
+
+describe('reply limits (owner, 9 Dec 2026)', () => {
+  it('a refresh keeps up to 25 map ideas and 10 insights; anything past that is a runaway reply', async () => {
+    const { REFRESH_LIMITS } = await import('../src/insights/loop');
+    const { db } = await seeded();
+    await buildRequest(db);
+    const q = [{ entry: 'e1', quote: 'once I call, it’s real' }];
+    const map = Array.from({ length: 30 }, (_, i) => ({ action: 'add', type: 'theme', label: `T${i}`, quotes: q, reason: 'r' }));
+    const insights = Array.from({ length: 12 }, (_, i) => ({ kind: 'pattern', text: `I${i}`, quotes: q }));
+    const r = await applyReply(db, JSON.stringify({ map, insights, prompts: [] }));
+    expect(r.proposals).toBe(REFRESH_LIMITS.map);
+    expect(r.insights).toBe(REFRESH_LIMITS.insights);
+  });
+});

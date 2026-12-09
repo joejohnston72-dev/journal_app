@@ -2,7 +2,7 @@ import type { JournalDB, Prompt } from '../db/schema';
 import { createEntry, moveToBin } from '../db/entries';
 import { newId } from '../lib/id';
 import { importPrompts, localDay } from '../prompts/library';
-import { applyReply, normaliseForMatch, type ApplyReport, type PendingRequest } from '../insights/loop';
+import { applyReply, normaliseForMatch, type ApplyReport, type PendingRequest, type ReplyLimits } from '../insights/loop';
 import { HISTORY_INSTRUCTIONS } from './historyPrompt';
 
 /**
@@ -63,6 +63,9 @@ export interface HistoryBatch {
   runId: string | null;
   undoneAt: number | null;
 }
+
+/** Years of writing deserve a bigger map than one week's refresh. Per file (or part). */
+export const HISTORY_LIMITS: ReplyLimits = { map: 80, insights: 30, echoes: 10, prompts: 0 };
 
 const BATCHES_KEY = 'imports.batches';
 const PENDING_KEY = 'insights.pendingRequest';
@@ -214,7 +217,7 @@ export async function applyHistory(db: JournalDB, file: HistoryFile, rows: Previ
     const pending: PendingRequest = { id: newId(), createdAt: now, entries: refs, nodes: {}, mapSummary: '' };
     await db.meta.put({ key: PENDING_KEY, value: pending });
     try {
-      analysis = await applyReply(db, JSON.stringify({ map: file.map, insights: file.insights, echoes: file.echoes, prompts: [] }), now);
+      analysis = await applyReply(db, JSON.stringify({ map: file.map, insights: file.insights, echoes: file.echoes, prompts: [] }), now, HISTORY_LIMITS);
       runId = (await db.analysisRuns.filter((r) => r.createdAt === now && Object.keys(r.entries).includes(entryIds[0]!)).first())?.id ?? null;
     } finally {
       if (saved) await db.meta.put(saved);

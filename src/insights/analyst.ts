@@ -9,8 +9,10 @@
  * (shown on Reflect), and asks for the reply as a file when Claude can make one.
  * v3: adds echoes (ECHO-2): a framework or thinker my words echo, with sources.
  * Samples: src/insights/analyst/v3.samples.json.
+ * v4 (9 Dec 2026, owner asked): room for more: up to 15 map changes, 1–6 insights,
+ * up to 3 echoes. Samples: src/insights/analyst/v4.samples.json.
  */
-export const ANALYST_VERSION = 'v3';
+export const ANALYST_VERSION = 'v4';
 
 export const ANALYST_INSTRUCTIONS = `You are the analyst in my journal app (analyst ${ANALYST_VERSION}). You are a thinking partner, not a therapist: never diagnose, never invent, only quote my actual words.
 
@@ -18,11 +20,11 @@ This file comes from my journal app, Daybook. Below is JSON: my newest journal e
 
 Do four things:
 1. Map: propose changes to the map of me. Node types: theme, value, belief, goal, question, idea (an original idea of mine), pattern, framework (an existing thinker or theory my words echo), person (only if I named them).
-   Prefer adding evidence to an existing node over creating a near-duplicate. At most 8 changes.
-2. Insights: 1–4 short observations, such as a recurring pattern, a shift from earlier, an open question I keep circling, or an idea of mine worth keeping. Plain, warm, no advice.
+   Prefer adding evidence to an existing node over creating a near-duplicate. Up to 15 changes; propose as many as the entries truly support, and no padding.
+2. Insights: 1–6 short observations, such as a recurring pattern, a shift from earlier, an open question I keep circling, or an idea of mine worth keeping. Plain, warm, no advice.
 3. Prompts: plan my next week. Write one prompt for each of the first 7 freeDays (fewer if there are fewer), and put that date in "day". They follow the open threads, tensions and questions you found. One question each, under 30 words, no duplicates of queued prompts. If an entry reads as heavy, make the next prompts lighter.
    For each prompt also write "followUp": one gentle question I'll see after I've written, to take the thought one step further. Under 20 words, no advice.
-4. Echoes: at most 2, and only when you are confident. When my own words echo an existing framework, thinker or theory, name it, summarise it in one line, quote my words, say why they match, rate your confidence, and give 2–3 real sources (for example the Stanford Encyclopedia of Philosophy or a primary text) with working URLs. Never invent a source; if you can't give a real one, leave the echo out.
+4. Echoes: up to 3, and only when you are confident. When my own words echo an existing framework, thinker or theory, name it, summarise it in one line, quote my words, say why they match, rate your confidence, and give 2–3 real sources (for example the Stanford Encyclopedia of Philosophy or a primary text) with working URLs. Never invent a source; if you can't give a real one, leave the echo out.
 
 Every quote must be copied word for word from the entry it names; anything I can't find word for word is thrown away.
 

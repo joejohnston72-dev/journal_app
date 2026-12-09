@@ -155,7 +155,20 @@ export function parseReply(raw: string): Raw {
 
 const INSIGHT_KINDS: InsightKind[] = ['pattern', 'shift', 'question', 'idea'];
 
-export async function applyReply(db: JournalDB, rawReply: string, now = Date.now()): Promise<ApplyReport> {
+/**
+ * How much one reply may add. A safety net against a runaway reply, not a quality
+ * filter: the prompt asks for fewer, and every map idea still waits for your yes.
+ * Raised 9 Dec 2026 (owner asked); the history import uses HISTORY_LIMITS.
+ */
+export interface ReplyLimits {
+  map: number;
+  insights: number;
+  echoes: number;
+  prompts: number;
+}
+export const REFRESH_LIMITS: ReplyLimits = { map: 25, insights: 10, echoes: 4, prompts: 14 };
+
+export async function applyReply(db: JournalDB, rawReply: string, now = Date.now(), limits: ReplyLimits = REFRESH_LIMITS): Promise<ApplyReport> {
   const pending = await getPendingRequest(db);
   if (!pending) throw new Error('Make a file for Claude first (Save for Claude), then load Claude’s reply here.');
   const reply = parseReply(rawReply);
@@ -194,7 +207,7 @@ export async function applyReply(db: JournalDB, rawReply: string, now = Date.now
 
   const nodes = new Map((await db.mapNodes.bulkGet(Object.values(pending.nodes))).filter(Boolean).map((n) => [n!.id, n!]));
   const proposals: MapProposal[] = [];
-  for (const item of arr(reply.map).slice(0, 12)) {
+  for (const item of arr(reply.map).slice(0, limits.map)) {
     const o = item as Raw;
     const action = str(o?.action);
     const reason = str(o?.reason) ?? '';
@@ -248,7 +261,7 @@ export async function applyReply(db: JournalDB, rawReply: string, now = Date.now
   }
 
   const insights: Insight[] = [];
-  for (const item of arr(reply.insights).slice(0, 6)) {
+  for (const item of arr(reply.insights).slice(0, limits.insights)) {
     const o = item as Raw;
     const text = str(o?.text);
     const kind = INSIGHT_KINDS.includes(o?.kind as InsightKind) ? (o.kind as InsightKind) : 'pattern';
@@ -270,9 +283,9 @@ export async function applyReply(db: JournalDB, rawReply: string, now = Date.now
     });
   }
 
-  // ECHO-2: at most two echoes a reply, each tied to a quote that checks out, with web sources only.
+  // ECHO-2: a few echoes a reply at most, each tied to a quote that checks out, with web sources only.
   let echoes = 0;
-  for (const item of arr(reply.echoes).slice(0, 2)) {
+  for (const item of arr(reply.echoes).slice(0, limits.echoes)) {
     const o = item as Raw;
     const name = str(o?.name);
     const summary = str(o?.summary);
@@ -303,7 +316,7 @@ export async function applyReply(db: JournalDB, rawReply: string, now = Date.now
   }
 
   const promptItems = arr(reply.prompts)
-    .slice(0, 10)
+    .slice(0, limits.prompts)
     .map((x) => x as Raw)
     .filter((o) => str(o?.text))
     .map((o) => ({

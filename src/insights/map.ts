@@ -196,6 +196,8 @@ export async function acceptProposal(db: JournalDB, id: string, now = Date.now()
       await db.mapProposals.update(id, { status: 'rejected', decidedAt: now });
       return { ok: false, reason };
     };
+    // Add-only (owner, 9 Dec 2026): suggestions made before this rule can't rename, merge or retire.
+    if (p.kind === 'rename' || p.kind === 'merge' || p.kind === 'retire') return decline('Daybook only adds now. You can still rename, merge or retire a node yourself.');
     switch (p.kind) {
       case 'add': {
         const n = await addNode(db, { type: p.type!, label: p.label!, note: p.note, evidence: p.evidence }, 'ai', now);
@@ -215,25 +217,6 @@ export async function acceptProposal(db: JournalDB, id: string, now = Date.now()
       case 'link':
         if (!node || !other) return decline('That node no longer exists.');
         await linkInTx(db, node.id, other.id);
-        break;
-      case 'rename':
-        if (!node) return decline('That node no longer exists.');
-        if (node.locked) return decline('You edited this node, so Claude can’t rename it.');
-        await db.mapNodes.update(node.id, {
-          label: p.label!,
-          updatedAt: now,
-          history: [...node.history, { at: now, what: `Renamed from “${node.label}” to “${p.label}”` }],
-        });
-        break;
-      case 'merge':
-        if (!node || !other) return decline('That node no longer exists.');
-        if (node.locked) return decline('You edited this node, so Claude can’t merge it.');
-        await mergeNodes(db, node.id, other.id, 'ai', now);
-        break;
-      case 'retire':
-        if (!node) return decline('That node no longer exists.');
-        if (node.locked) return decline('You edited this node, so Claude can’t retire it.');
-        await db.mapNodes.update(node.id, { status: 'retired', updatedAt: now, history: [...node.history, { at: now, what: 'Retired' }] });
         break;
     }
     await db.mapProposals.update(id, { status: 'accepted', decidedAt: now });

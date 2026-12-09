@@ -234,27 +234,16 @@ export async function applyReply(db: JournalDB, rawReply: string, now = Date.now
       }
       const evidence = checkQuotes(o.quotes, `Evidence for “${node.label}”`);
       if (evidence.length) proposals.push({ ...base, kind: 'evidence', nodeId: node.id, evidence });
-    } else if (action === 'link' || action === 'merge') {
-      const other = nodeId(action === 'link' ? o.other : o.into);
+    } else if (action === 'link') {
+      const other = nodeId(o.other);
       if (!node || !other || other === node.id) {
-        rejected.push(`${action === 'link' ? 'Link' : 'Merge'} between unknown nodes`);
+        rejected.push('Link between unknown nodes');
         continue;
       }
-      if (action === 'merge' && node.locked) {
-        rejected.push(`Merge of “${node.label}”: you edited it, so it stays as you left it`);
-        continue;
-      }
-      proposals.push({ ...base, kind: action, nodeId: node.id, otherNodeId: other });
-    } else if (action === 'rename' || action === 'retire') {
-      if (!node || (action === 'rename' && !label)) {
-        rejected.push(`${action === 'rename' ? 'Rename' : 'Retire'} of an unknown node`);
-        continue;
-      }
-      if (node.locked) {
-        rejected.push(`${action === 'rename' ? 'Rename' : 'Retire'} of “${node.label}”: you edited it, so it stays as you left it`);
-        continue;
-      }
-      proposals.push({ ...base, kind: action, nodeId: node.id, label: label?.slice(0, 80) });
+      proposals.push({ ...base, kind: 'link', nodeId: node.id, otherNodeId: other });
+    } else if (action === 'merge' || action === 'rename' || action === 'retire') {
+      // Add-only (owner, 9 Dec 2026): Claude never changes or removes what's already on the map.
+      rejected.push(`${action[0]!.toUpperCase()}${action.slice(1)}${node ? ` of “${node.label}”` : ''}: Daybook only adds, so it was left out`);
     } else {
       rejected.push(`Unknown map change “${action ?? '?'}”`);
     }

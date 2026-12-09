@@ -19,6 +19,7 @@ When referring to a document, webpage, artifact or source, always link it inline
 - Revisions are append-only. An unsealed revision may absorb saves for up to 60 s (`REVISION_WINDOW_MS`); once offered to the server it is `sealed` and never changes.
 - Sync never picks a winner for text: the server head only moves forward (ancestor check); divergence is flagged as a conflict and both versions are kept. `MemoryRemote` (`src/sync/remote.ts`) is the executable spec; `push_entry` in SQL must match it.
 - Restore only adds missing rows; it never overwrites.
+- Claude refreshes and imports only ever add (owner, 9 Dec 2026): new entries, prompts on free days, new nodes, evidence and links. They never rename, merge, retire, reschedule or change anything already in the app (`tests/safety/add-only.test.ts`).
 - Dexie schema: add `version(n+1)`, never edit an old version. Supabase: add a new migration file, never edit an applied one.
 - Any entry not confirmed by the server shows "not backed up".
 

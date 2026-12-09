@@ -124,8 +124,8 @@ describe('history import (IMP-1, IMP-3)', () => {
 });
 
 describe('history prompt samples (rule 5)', () => {
-  it('the h1 sample imports cleanly: every entry is word for word from the note, every quote checks out', async () => {
-    const { default: sample } = await import('../src/imports/history.h1.samples.json');
+  it('the h2 sample imports cleanly: every entry is word for word from the note, every quote checks out', async () => {
+    const { default: sample } = await import('../src/imports/history.h2.samples.json');
     const db = freshDb();
     const f = parseHistory(JSON.stringify(sample.expected));
     const rows = await previewHistory(db, f, [sample.input.note], sample.input.today);
@@ -146,5 +146,31 @@ describe('Import my history screen', () => {
     expect(html).toContain('Copy the prompt');
     expect(html).toContain('Load Claude’s file');
     expect(html).not.toContain('Import preview');
+  });
+});
+
+describe('room for more (owner, 9 Dec 2026)', () => {
+  it('a history file can bring far more than one refresh: 40 map ideas and 20 insights all land', async () => {
+    const db = freshDb();
+    const entries = Array.from({ length: 40 }, (_, i) => ({ ref: `h${i + 1}`, date: `2020-01-${String((i % 28) + 1).padStart(2, '0')}`, source: 'notes', text: `Day ${i + 1}: I noticed thing number ${i + 1} today.` }));
+    const map = entries.map((e, i) => ({ action: 'add', type: 'theme', label: `Theme ${i + 1}`, quotes: [{ entry: e.ref, quote: `I noticed thing number ${i + 1} today` }], reason: 'r' }));
+    const insights = entries.slice(0, 20).map((e, i) => ({ kind: 'pattern', text: `Insight ${i + 1}`, quotes: [{ entry: e.ref, quote: `thing number ${i + 1}` }] }));
+    const f = parseHistory(JSON.stringify({ format: 'daybook-history', entries, course: [], map, insights }));
+    const r = await applyHistory(db, f, await previewHistory(db, f));
+    expect(r.analysis?.proposals).toBe(40);
+    expect(r.analysis?.insights).toBe(20);
+  });
+
+  it('the prompts ask for more, and say so in a new version', async () => {
+    const { ANALYST_INSTRUCTIONS, ANALYST_VERSION } = await import('../src/insights/analyst');
+    expect(ANALYST_VERSION).toBe('v4');
+    expect(ANALYST_INSTRUCTIONS).toMatch(/Up to 15 changes/);
+    expect(ANALYST_INSTRUCTIONS).toMatch(/1–6 short observations/);
+    expect(ANALYST_INSTRUCTIONS).toMatch(/Echoes: up to 3/);
+    const t = historyPromptText('2026-12-09');
+    expect(t).toMatch(/history prompt h2/);
+    expect(t).toMatch(/up to 60 nodes/);
+    expect(t).toMatch(/Up to 25 short observations/);
+    expect(t).toMatch(/Echoes\. Up to 8/);
   });
 });

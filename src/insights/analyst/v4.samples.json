@@ -1,0 +1,176 @@
+{
+  "version": "v4",
+  "note": "v4 only widens the limits (up to 15 map changes, 1–6 insights, up to 3 echoes). Same input and checks as v3: the made-up echo is rejected, the http source dropped.",
+  "input": {
+    "format": "journal-analysis-request",
+    "analyst": "v4",
+    "today": "2026-11-26",
+    "entries": [
+      {
+        "ref": "e1",
+        "date": "2026-11-24",
+        "prompt": "What is asking for your attention this morning?",
+        "text": "The house move. I keep putting off the call to the agent because once I call, it's real. I value being settled more than I admit."
+      },
+      {
+        "ref": "e2",
+        "date": "2026-11-25",
+        "prompt": null,
+        "text": "Walked before work. Clearer. I think I avoid decisions that close doors, even good ones."
+      }
+    ],
+    "map": "m1 theme: Home (2 quotes, last 2026-11-20)",
+    "promptRatings": [
+      {
+        "text": "Which belief of yours would you most like to test this week?",
+        "rating": -1,
+        "skips": 2,
+        "note": "Too abstract before coffee"
+      }
+    ],
+    "queued": [
+      "What is one thing you're looking forward to this week?"
+    ],
+    "freeDays": [
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-28",
+      "2026-11-29",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02"
+    ]
+  },
+  "expectedOutput": {
+    "map": [
+      {
+        "action": "add",
+        "type": "value",
+        "label": "Being settled",
+        "note": "Stability matters more than you say out loud",
+        "quotes": [
+          {
+            "entry": "e1",
+            "quote": "I value being settled more than I admit"
+          }
+        ],
+        "links": [
+          "m1"
+        ],
+        "reason": "Named directly on 24 Nov"
+      },
+      {
+        "action": "add",
+        "type": "pattern",
+        "label": "Avoiding door-closing decisions",
+        "quotes": [
+          {
+            "entry": "e2",
+            "quote": "I think I avoid decisions that close doors, even good ones."
+          },
+          {
+            "entry": "e1",
+            "quote": "once I call, it's real"
+          }
+        ],
+        "links": [],
+        "reason": "Shows up in both entries"
+      },
+      {
+        "action": "evidence",
+        "node": "m1",
+        "quotes": [
+          {
+            "entry": "e1",
+            "quote": "The house move."
+          }
+        ],
+        "reason": "Another home entry"
+      },
+      {
+        "action": "add",
+        "type": "belief",
+        "label": "Made up",
+        "quotes": [
+          {
+            "entry": "e1",
+            "quote": "I never wrote this sentence"
+          }
+        ],
+        "reason": "Should be rejected: not verbatim"
+      }
+    ],
+    "insights": [
+      {
+        "kind": "pattern",
+        "text": "Two mornings running, the hard part wasn't the task but the moment it becomes real.",
+        "quotes": [
+          {
+            "entry": "e1",
+            "quote": "once I call, it’s real"
+          }
+        ],
+        "nodes": [
+          "m1"
+        ]
+      }
+    ],
+    "prompts": [
+      {
+        "day": "2026-11-26",
+        "text": "What would make calling the agent feel smaller?",
+        "why": "Follows the 24 Nov entry about putting off the call",
+        "followUp": "What would you say on the call if it went well?",
+        "entries": [
+          "e1"
+        ],
+        "nodes": [
+          "m1"
+        ]
+      },
+      {
+        "day": "2026-11-27",
+        "text": "Which door are you keeping open, and what is it costing you?",
+        "why": "The door-closing pattern from 25 Nov",
+        "followUp": "What might open if you closed it?",
+        "entries": [
+          "e2"
+        ],
+        "nodes": []
+      }
+    ],
+    "echoes": [
+      {
+        "name": "Loss aversion",
+        "summary": "We weigh losing an option more heavily than gaining an equal one.",
+        "quote": {
+          "entry": "e2",
+          "quote": "I avoid decisions that close doors"
+        },
+        "why": "Keeping doors open protects against the felt loss of closing one.",
+        "confidence": "medium",
+        "sources": [
+          {
+            "title": "Kahneman & Tversky (1979), Prospect Theory",
+            "url": "https://www.jstor.org/stable/1914185"
+          },
+          {
+            "title": "Old link",
+            "url": "http://example.com/x"
+          }
+        ]
+      },
+      {
+        "name": "Made-up echo",
+        "summary": "Should be rejected.",
+        "quote": {
+          "entry": "e1",
+          "quote": "words I never wrote"
+        },
+        "why": "",
+        "confidence": "high",
+        "sources": []
+      }
+    ]
+  }
+}

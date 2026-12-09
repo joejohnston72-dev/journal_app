@@ -32,6 +32,21 @@ When your planned prompts are about to run out, Today shows one line: "Time to r
 
 Then a summary confirms what was added, and **Back to Daybook** returns you to normal use. If you close it halfway, it picks up at step 3 next time. Anything Claude quotes that isn't word for word in your entries is left out.
 
+## Import my history (old journal, therapy chats, prompt course)
+
+Settings → Claude and your prompts → Import my history.
+
+1. Get your journal note out on the Mac: open it in Notes, then File → Export as Markdown (macOS Tahoe). On older macOS, select all the note's text and copy it.
+2. In Daybook, tap **Copy the prompt**. Start a new Claude chat, paste the prompt, and attach or paste your note.
+3. Claude tells you what it found: entries, date range, therapy chats, course prompts left. It asks about unclear dates. Answer it, then say OK.
+4. Claude makes `daybook-history.json`, or several parts if your history is long. Save it to Files.
+5. In Daybook, tap **Load Claude's file**. The preview shows every entry with its date and source, and marks anything already in Daybook, repeated, undated or in the future.
+6. Optional: load your original note. Daybook then flags any entry whose wording Claude changed. Untick anything you don't want.
+7. Tap **Save a backup, then import**. Save the backup file when asked. The import only goes ahead once the backup is saved.
+8. Map ideas and insights wait on Map for your yes or no. The rest of the course goes onto the calendar, one prompt a day.
+
+If the file came in parts, repeat steps 5 to 7 for each one. Undo is under Past imports: it moves that import's entries to the bin, where they can be restored, and takes its prompts off the calendar.
+
 ## Smooth screen changes
 
 Settings → This phone says whether they're on. If it says **Reduce Motion is on**, screens cross-fade rather than slide; turn it off in iPhone Settings → Accessibility → Motion → Reduce Motion if you want the slides. If it says Safari can't do them, the iPhone needs iOS 18 or later.

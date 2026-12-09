@@ -8,6 +8,7 @@ import { chooseTheme, getTheme, THEME_NAMES, type Theme } from '../lib/theme';
 import { importPrompts, parsePromptText } from '../prompts/library';
 import { loopStatus } from '../insights/due';
 import { motionStatus } from './motion';
+import { HistoryImport } from './HistoryImport';
 import { reminderOn, reminderReadiness, savedReminderTime, setReminder, turnReminderOff } from '../notify/reminder';
 
 /**
@@ -27,6 +28,7 @@ export function Settings({ onRefresh }: { onRefresh: () => void }) {
       </Group>
       <Group title="Claude and your prompts">
         <PromptsSection onRefresh={onRefresh} />
+        <HistoryImport />
       </Group>
       <Group title="This phone">
         <AppearanceSection />

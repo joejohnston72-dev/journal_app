@@ -39,11 +39,11 @@ export function MapScreen({ onOpenEntry, onRefresh }: Props) {
   const insights = useLiveQuery(() => db.insights.toArray(), []);
   const pendingCount = useLiveQuery(() => db.mapProposals.where('status').equals('pending').count(), []);
   const waitingReply = useLiveQuery(async () => !!(await getPendingRequest(db)), []);
-  const [view, setViewNow] = useState<'bubbles' | 'groups' | 'list'>(() => {
+  const [view, setViewNow] = useState<'network' | 'groups' | 'list'>(() => {
     const v = globalThis.localStorage?.getItem('daybook.mapView');
-    return v === 'groups' || v === 'list' ? v : 'bubbles';
+    return v === 'groups' || v === 'list' ? v : 'network';
   });
-  const setView = (v: 'bubbles' | 'groups' | 'list') => {
+  const setView = (v: 'network' | 'groups' | 'list') => {
     setViewNow(v);
     try {
       localStorage.setItem('daybook.mapView', v);
@@ -64,8 +64,8 @@ export function MapScreen({ onOpenEntry, onRefresh }: Props) {
   );
   const switcher = (
     <div className="segmented map-view-switch" role="tablist" aria-label="Map view">
-      <button role="tab" aria-selected={view === 'bubbles'} onClick={() => setView('bubbles')}>
-        Bubbles
+      <button role="tab" aria-selected={view === 'network'} onClick={() => setView('network')}>
+        Network
       </button>
       <button role="tab" aria-selected={view === 'groups'} onClick={() => setView('groups')}>
         Groups
@@ -130,7 +130,7 @@ export function MapScreen({ onOpenEntry, onRefresh }: Props) {
         <MapList nodes={active} onSelect={setEditing} />
       )}
       <AddNode />
-      <Emerged onOpenEntry={onOpenEntry} onSelectNode={(id) => (setView('bubbles'), setFocused(id))} />
+      <Emerged onOpenEntry={onOpenEntry} onSelectNode={(id) => (setView('network'), setFocused(id))} />
       <Retired nodes={nodes.filter((n) => n.status === 'retired')} onSelect={setEditing} />
       {sheet}
     </main>

@@ -923,36 +923,35 @@ p {
   stroke: var(--accent);
   opacity: 0.8;
 }
-.map-bubble {
+.map-dot {
+  fill: var(--node);
   cursor: pointer;
   transition: opacity var(--dur) var(--ease);
 }
-.map-bubble circle {
-  fill: color-mix(in srgb, var(--node) 30%, var(--surface));
-  stroke: var(--node);
-  stroke-width: 1.5;
+.map-dot.selected {
+  stroke: var(--text);
 }
-.map-bubble circle.map-bubble-back {
-  fill: var(--bg);
-  stroke: none;
-}
-.map-bubble.selected circle:not(.map-bubble-back) {
-  stroke-width: 4;
-  fill: color-mix(in srgb, var(--node) 50%, var(--surface));
-}
-.map-bubble text {
-  fill: var(--text);
-  font-family: var(--font-ui);
-  pointer-events: none;
-}
-.map-bubble:focus,
-.map-bubble:focus-visible {
+.map-dot:focus,
+.map-dot:focus-visible {
   outline: none;
 }
-.map-bubble:focus-visible circle:not(.map-bubble-back) {
+.map-dot:focus-visible {
   stroke: var(--focus);
-  stroke-width: 4;
 }
+.map-label {
+  fill: var(--text-soft);
+  font-family: var(--font-ui);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+.map-label.big,
+.map-label.selected {
+  fill: var(--text);
+  font-weight: 600;
+}
+
 .map-legend {
   position: absolute;
   left: 0;

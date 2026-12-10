@@ -105,132 +105,203 @@ export interface WeightedNode extends LayoutNode {
 /** [a, b, strength]: how related two things are (see insights/related.ts). */
 export type Relation = [string, string, number];
 
-export interface Bubble extends Point {
+export interface Dot extends Point {
   id: string;
   group: string;
+  /** Radius in world units at zoom 1; grows with mentions. */
   r: number;
+  weight: number;
 }
 
-/** Bubble size from how often a thing comes up: area grows with mentions, so a big issue looks big. */
-export const bubbleRadius = (mentions: number) => Math.round(40 + 16 * Math.sqrt(Math.max(0, mentions)));
+/** Dot size from how often a thing comes up: area grows with mentions, so 9 mentions isn't 9 times wider. */
+export const dotRadius = (mentions: number) => 5 + 3.2 * Math.sqrt(Math.max(0, mentions));
 
 /**
- * The bubble map (MAP-1): one bubble per thing, sized by mentions, coloured
- * by type. Each type starts in its own slice of the circle and the biggest
- * start nearest the middle; then bubbles are nudged apart until none touch.
- * Deterministic: the same map always lands in the same place.
+ * The node network (MAP-1, MAP-5), like Obsidian's graph view: every dot
+ * pushes the others away, related dots pull together along their lines
+ * (stronger relation = shorter, tighter line), and a gentle pull keeps it on
+ * screen, a little more sideways than up and down for a tall phone. A fixed
+ * number of steps from a seeded start, so the same map always lands the same
+ * way and nothing jiggles. No packages.
  */
-export function bubbleLayout(
+export function networkLayout(
   nodes: WeightedNode[],
+  related: Relation[],
   groupOrder: string[],
-  /** Related pairs [a, b, strength]: related bubbles are drawn towards each other. */
-  related: Relation[] = [],
-  /** Width / height of the screen: the map is stretched to fill it. */
   aspect = 0.6,
-  steps = 500,
-): { bubbles: Bubble[]; width: number; height: number } {
+  steps = 600,
+): { dots: Dot[]; width: number; height: number } {
   const groups = groupOrder.filter((g) => nodes.some((n) => n.group === g));
-  const gap = 6;
-  const bubbles: Bubble[] = [];
-  groups.forEach((group, gi) => {
-    const of = nodes.filter((n) => n.group === group).sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id));
-    of.forEach((n, k) => {
-      const a = ((gi + 0.5 + (seed(n.id) - 0.5) * 0.7) / groups.length) * Math.PI * 2;
-      const d = 60 + k * 55;
-      bubbles.push({ id: n.id, group, r: bubbleRadius(n.weight), x: Math.cos(a) * d, y: Math.sin(a) * d });
+  const dots: Dot[] = [...nodes]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((n) => {
+      const a = ((groups.indexOf(n.group) + seed(n.id) * 0.9) / Math.max(1, groups.length)) * Math.PI * 2;
+      const d = 80 + seed(`${n.id}d`) * 120;
+      return { id: n.id, group: n.group, weight: n.weight, r: dotRadius(n.weight), x: Math.cos(a) * d, y: Math.sin(a) * d * 1.4 };
     });
-  });
-  if (!bubbles.length) return { bubbles, width: 200, height: 200 };
-  const byId = new Map(bubbles.map((b) => [b.id, b]));
+  if (dots.length === 0) return { dots, width: 200, height: 200 };
+  const at = new Map(dots.map((d, i) => [d.id, i]));
+  const links = related.flatMap(([a, b, w]) => (at.has(a) && at.has(b) && a !== b ? [[at.get(a)!, at.get(b)!, w] as const] : []));
+  const vx = new Float64Array(dots.length);
+  const vy = new Float64Array(dots.length);
+  const gx = Math.min(0.012, 0.006 / Math.max(0.3, aspect));
+  const gy = Math.min(0.012, 0.0035 * Math.max(0.6, aspect / 0.6));
   for (let s = 0; s < steps; s++) {
-    const pull = 0.04 * (1 - s / steps);
-    const mid = new Map<string, { x: number; y: number; n: number }>();
-    for (const b of bubbles) {
-      const m = mid.get(b.group) ?? { x: 0, y: 0, n: 0 };
-      m.x += b.x;
-      m.y += b.y;
-      m.n++;
-      mid.set(b.group, m);
+    const heat = 1 - s / steps;
+    for (let i = 0; i < dots.length; i++) {
+      const a = dots[i]!;
+      for (let j = i + 1; j < dots.length; j++) {
+        const b = dots[j]!;
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        let d2 = dx * dx + dy * dy;
+        if (d2 < 0.01) {
+          dx = 0.1 * ((i % 3) - 1 || 1);
+          dy = 0.1;
+          d2 = dx * dx + dy * dy;
+        }
+        const d = Math.sqrt(d2);
+        // Push apart (falls off with distance; capped so two dots that start close can't fling each other off).
+        const f = (2600 / Math.max(d2, 400)) * heat;
+        vx[i]! -= (dx / d) * f;
+        vy[i]! -= (dy / d) * f;
+        vx[j]! += (dx / d) * f;
+        vy[j]! += (dy / d) * f;
+        // Never let two dots touch.
+        const min = a.r + b.r + 14;
+        if (d < min) {
+          const p = (min - d) / 2;
+          a.x -= (dx / d) * p;
+          a.y -= (dy / d) * p;
+          b.x += (dx / d) * p;
+          b.y += (dy / d) * p;
+        }
+      }
     }
-    // Pull harder sideways than up and down, so the map fills a tall phone screen.
-    const px = pull * Math.min(2.5, Math.max(0.4, 1.2 / aspect));
-    const py = pull * Math.min(2.5, Math.max(0.4, aspect));
-    for (const b of bubbles) {
-      // Towards the middle, and a little towards the rest of its type.
-      const m = mid.get(b.group)!;
-      b.x += -b.x * px + (m.x / m.n - b.x) * pull * 0.8;
-      b.y += -b.y * py + (m.y / m.n - b.y) * pull * 0.8;
-    }
-    // Related things draw together, more strongly the more they share.
-    for (const [ia, ib, w] of related) {
-      const a = byId.get(ia);
-      const b = byId.get(ib);
-      if (!a || !b) continue;
+    for (const [i, j, w] of links) {
+      const a = dots[i]!;
+      const b = dots[j]!;
       const dx = b.x - a.x;
       const dy = b.y - a.y;
-      const f = Math.min(0.2, 0.02 * w) * (1 - s / steps);
-      a.x += dx * f;
-      a.y += dy * f;
-      b.x -= dx * f;
-      b.y -= dy * f;
+      const d = Math.hypot(dx, dy) || 1;
+      const f = (d - (85 - Math.min(6, w) * 5)) * 0.012 * Math.min(3, w) * heat;
+      vx[i]! += (dx / d) * f;
+      vy[i]! += (dy / d) * f;
+      vx[j]! -= (dx / d) * f;
+      vy[j]! -= (dy / d) * f;
     }
-    for (let pass = 0; pass < 2; pass++)
-      for (let i = 0; i < bubbles.length; i++)
-        for (let j = i + 1; j < bubbles.length; j++) {
-          const a = bubbles[i]!;
-          const b = bubbles[j]!;
-          let dx = b.x - a.x;
-          let dy = b.y - a.y;
-          let d = Math.hypot(dx, dy);
-          const want = a.r + b.r + gap;
-          if (d >= want) continue;
-          if (d < 0.01) {
-            dx = 1;
-            dy = (i % 3) - 1;
-            d = Math.hypot(dx, dy);
-          }
-          // Lighter bubbles give way more, so big issues stay central.
-          const share = b.r / (a.r + b.r);
-          const push = want - d;
-          a.x -= (dx / d) * push * (1 - share);
-          a.y -= (dy / d) * push * (1 - share);
-          b.x += (dx / d) * push * share;
-          b.y += (dy / d) * push * share;
+    dots.forEach((n, i) => {
+      vx[i]! -= n.x * gx * heat;
+      vy[i]! -= n.y * gy * heat;
+      const v = Math.hypot(vx[i]!, vy[i]!);
+      const cap = v > 30 ? 30 / v : 1;
+      n.x += vx[i]! * cap;
+      n.y += vy[i]! * cap;
+      vx[i]! *= 0.6;
+      vy[i]! *= 0.6;
+    });
+  }
+  // Last pass: make sure no two dots overlap.
+  for (let pass = 0; pass < 30; pass++)
+    for (let i = 0; i < dots.length; i++)
+      for (let j = i + 1; j < dots.length; j++) {
+        const a = dots[i]!;
+        const b = dots[j]!;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy) || 0.01;
+        const min = a.r + b.r + 6;
+        if (d < min) {
+          const p = (min - d) / 2;
+          a.x -= (dx / d) * p;
+          a.y -= (dy / d) * p;
+          b.x += (dx / d) * p;
+          b.y += (dy / d) * p;
         }
+      }
+  const pad = 16;
+  const minX = Math.min(...dots.map((d) => d.x - d.r)) - pad;
+  const minY = Math.min(...dots.map((d) => d.y - d.r)) - pad;
+  const maxX = Math.max(...dots.map((d) => d.x + d.r)) + pad;
+  const maxY = Math.max(...dots.map((d) => d.y + d.r)) + pad;
+  for (const d of dots) {
+    d.x -= minX;
+    d.y -= minY;
   }
-  const pad = 24;
-  const minX = Math.min(...bubbles.map((b) => b.x - b.r)) - pad;
-  const minY = Math.min(...bubbles.map((b) => b.y - b.r)) - pad;
-  const maxX = Math.max(...bubbles.map((b) => b.x + b.r)) + pad;
-  const maxY = Math.max(...bubbles.map((b) => b.y + b.r)) + pad;
-  for (const b of bubbles) {
-    b.x -= minX;
-    b.y -= minY;
-  }
-  return { bubbles, width: maxX - minX, height: maxY - minY };
+  return { dots, width: maxX - minX, height: maxY - minY };
 }
 
-/** A bubble's label: font size and up to three lines that fit inside it. */
-export function bubbleLabel(label: string, r: number): { size: number; lines: string[] } {
-  const size = Math.round(Math.min(15, Math.max(11, r / 4.5)));
-  const maxChars = Math.max(4, Math.floor((r * 1.7) / (size * 0.56)));
-  const lines: string[] = [];
-  let line = '';
-  for (const word of label.split(/\s+/).filter(Boolean)) {
-    const next = line ? `${line} ${word}` : word;
-    if (next.length <= maxChars) line = next;
-    else {
-      if (line) lines.push(line);
-      line = word.length > maxChars ? `${word.slice(0, maxChars - 1)}…` : word;
+export interface LabelSpot {
+  id: string;
+  x: number;
+  y: number;
+  anchor: 'start' | 'middle' | 'end';
+  size: number;
+}
+interface Box {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+/**
+ * Which names to show, and where (GraphMaps' rule): names are a fixed size on
+ * screen; the most important go first; each tries below, above, right, left
+ * of its dot and is drawn only where it touches no other name (and, when
+ * asked, no other dot). Zooming in spreads dots apart, so more names fit.
+ * Works in screen pixels.
+ */
+export function placeLabels(
+  items: { id: string; label: string; x: number; y: number; r: number; rank: number; size: number }[],
+  view: Box,
+  opts: { max?: number; avoidDots?: boolean; /** This many of the most important may sit over a dot rather than go unnamed. */ forceTop?: number } = {},
+): LabelSpot[] {
+  const placed: Box[] = [];
+  const out: LabelSpot[] = [];
+  const order = [...items].sort((a, b) => b.rank - a.rank || a.id.localeCompare(b.id));
+  const hitsDot = (b: Box, self: string) =>
+    !!opts.avoidDots && items.some((m) => m.id !== self && m.x + m.r > b.x0 && m.x - m.r < b.x1 && m.y + m.r > b.y0 && m.y - m.r < b.y1);
+  for (const [rank, n] of order.entries()) {
+    if (out.length >= (opts.max ?? Infinity)) break;
+    if (n.x < view.x0 - 40 || n.x > view.x1 + 40 || n.y < view.y0 - 40 || n.y > view.y1 + 40) continue;
+    const fs = n.size;
+    const w = n.label.length * fs * 0.55;
+    const tries: [number, number, LabelSpot['anchor']][] = [
+      [0, n.r + fs + 1, 'middle'],
+      [0, -n.r - 4, 'middle'],
+      [n.r + 4, fs * 0.35, 'start'],
+      [-n.r - 4, fs * 0.35, 'end'],
+      [n.r * 0.7 + 2, n.r + fs, 'start'],
+      [-n.r * 0.7 - 2, n.r + fs, 'end'],
+    ];
+    for (const dots of rank < (opts.forceTop ?? 0) ? [true, false] : [true]) {
+      const spot = tries
+        .map(([dx, dy, anchor]) => {
+          const x = n.x + dx;
+          const y = n.y + dy;
+          const x0 = anchor === 'middle' ? x - w / 2 : anchor === 'start' ? x : x - w;
+          return { x, y, anchor, b: { x0: x0 - 2, x1: x0 + w + 2, y0: y - fs, y1: y + 3 } };
+        })
+        .find(
+          ({ b }) =>
+            b.x0 >= view.x0 &&
+            b.x1 <= view.x1 &&
+            b.y0 >= view.y0 &&
+            b.y1 <= view.y1 &&
+            !placed.some((p) => !(b.x1 < p.x0 || b.x0 > p.x1 || b.y1 < p.y0 || b.y0 > p.y1)) &&
+            !(dots && hitsDot(b, n.id)),
+        );
+      if (spot) {
+        placed.push(spot.b);
+        out.push({ id: n.id, x: spot.x, y: spot.y, anchor: spot.anchor, size: fs });
+        break;
+      }
     }
   }
-  if (line) lines.push(line);
-  if (lines.length > 3) {
-    lines.length = 3;
-    lines[2] = `${lines[2]!.slice(0, maxChars - 1)}…`;
-  }
-  return { size, lines };
+  return out;
 }
+
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
 export interface Pill extends Point {

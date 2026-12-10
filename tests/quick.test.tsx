@@ -37,3 +37,29 @@ describe('the + menu on iPhone (CAP-1)', () => {
     expect(css).toMatch(/\.quick-item\s*\{[^}]*height:\s*56px;/);
   });
 });
+
+describe('quick notes stay apart from the prompt answer (CAP-1, owner 10 Dec 2026)', () => {
+  it('today has a prompt page and a separate Quick notes page; neither finds the other', async () => {
+    const { createEntry, findTodaysEntry, findTodaysNotes } = await import('../src/db/entries');
+    const { freshDb } = await import('./helpers');
+    const db = freshDb();
+    const today = new Date(2026, 11, 10, 9);
+    const at = new Date(2026, 11, 10, 7).toISOString();
+    const answer = await createEntry(db, { body: 'my answer', originalDate: at, promptId: 'p1' });
+    expect(await findTodaysNotes(db, today)).toBeUndefined();
+    const notes = await createEntry(db, { body: 'a quick note', originalDate: at, kind: 'quick' });
+    expect((await findTodaysEntry(db, today))?.id).toBe(answer.id);
+    expect((await findTodaysNotes(db, today))?.id).toBe(notes.id);
+    expect((await db.entries.get(answer.id))?.body).toBe('my answer');
+  });
+
+  it('a Quick notes page is called that in the Journal, and says so on the page', async () => {
+    const { displayTitle } = await import('../src/db/entries');
+    expect(displayTitle({ title: '', body: 'buy milk', kind: 'quick' })).toBe('Quick notes');
+    expect(displayTitle({ title: '', body: 'my answer', kind: 'text' })).toBe('my answer');
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../src/ui/EntryEditor.tsx', import.meta.url), 'utf8');
+    expect(src).toContain('{QUICK_NOTES_TITLE} · kept apart from today’s prompt');
+    expect(src).toContain("kind: quick ? 'quick' : undefined");
+  });
+});

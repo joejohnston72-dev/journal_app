@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
-import { createEntry, displayTitle, moveToBin, resolveConflict, restoreFromBin, saveEntry } from '../db/entries';
+import { QUICK_NOTES_TITLE, createEntry, displayTitle, moveToBin, resolveConflict, restoreFromBin, saveEntry } from '../db/entries';
 import { bufferDraft, clearDraft } from '../db/draftBuffer';
 import { markAnswered } from '../prompts/library';
 import { newId } from '../lib/id';
@@ -24,9 +24,11 @@ interface Props {
   top?: ReactNode;
   /** CAP-1 Quick thought menu: the kind of capture, e.g. "Link or quote". Starts its own session on today's page. */
   kind?: { label: string; placeholder: string };
+  /** CAP-1: a quick note. A new page is a Quick notes page (kind 'quick'), never the prompt answer; each note gets its own timed divider. */
+  quick?: boolean;
 }
 
-export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top, kind }: Props) {
+export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top, kind, quick }: Props) {
   const [id] = useState(() => entryId ?? newId());
   const entry = useLiveQuery(() => db.entries.get(id), [id]);
   // PRM-7: an entry opened from the Journal or Calendar still shows the prompt it answered.
@@ -57,9 +59,10 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top, 
     if (capture && !autoChecked.current) {
       autoChecked.current = true;
       if (entry.body.trim() && kind) setPending(`${kind.label} · ${sessionLabel()}`);
+      else if (entry.body.trim() && quick) setPending(sessionLabel());
       else if (entry.body.trim() && Date.now() - entry.updatedAt >= NEW_SESSION_GAP_MS) setPending(sessionLabel());
     }
-  }, [entry, capture, kind]);
+  }, [entry, capture, kind, quick]);
 
   const flush = useCallback(() => {
     clearTimeout(timer.current);
@@ -71,7 +74,7 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top, 
       .then(async () => {
         if (!exists.current) {
           if (!body.trim()) return;
-          await createEntry(db, { id, body, promptId: promptId ?? null });
+          await createEntry(db, { id, body, promptId: promptId ?? null, kind: quick ? 'quick' : undefined });
           exists.current = true;
         } else {
           await saveEntry(db, id, { body, promptId: promptId ?? null });
@@ -132,7 +135,7 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top, 
   })();
 
   return (
-    <div className="editor" role="dialog" aria-label={entry ? displayTitle(entry) : 'New entry'}>
+    <div className="editor" role="dialog" aria-label={entry ? displayTitle(entry) : quick ? QUICK_NOTES_TITLE : 'New entry'}>
       {top ? (
         // RIT-1 Write (Showcase 1, screen 5): the prompt floats above in its own layer; you write below.
         <div className="write-top">
@@ -178,6 +181,7 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top, 
         <div className="editor-inner">
           {entry?.conflict && <ConflictNotice entryId={id} theirs={entry.conflict.theirRevisionId} mine={text ?? ''} />}
           {entry?.deletedAt && <p className="notice small">This entry is in the bin. Nothing in the bin is ever emptied automatically.</p>}
+          {(quick || entry?.kind === 'quick') && <p className="editor-kind">{QUICK_NOTES_TITLE} · kept apart from today’s prompt</p>}
           {shownPrompt && !top && <p className="editor-prompt">{shownPrompt}</p>}
           {sessions.map((s, i) => {
             const last = i === sessions.length - 1;

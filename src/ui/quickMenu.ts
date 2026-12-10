@@ -7,7 +7,7 @@ export type Capture = 'thought' | 'quote';
 
 export const CAPTURES: { id: Capture; label: string; placeholder: string }[] = [
   { id: 'quote', label: 'Link or quote', placeholder: 'Paste a link or a quote, and where it’s from…' },
-  { id: 'thought', label: 'Thought', placeholder: 'Carry on…' },
+  { id: 'thought', label: 'Thought', placeholder: 'A quick thought…' },
 ];
 
 /** How long a press must last before it becomes a hold and the menu opens. */

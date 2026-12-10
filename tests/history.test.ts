@@ -101,6 +101,31 @@ describe('history import (IMP-1, IMP-3)', () => {
     expect(await db.entries.count()).toBe(3);
   });
 
+  it('after a reinstall, re-importing the same file brings back prompts, map and insights without new entries', async () => {
+    const phone = freshDb();
+    const f = parseHistory(file());
+    await applyHistory(phone, f, await previewHistory(phone, f));
+    const mapBefore = (await phone.mapProposals.count()) + (await phone.mapNodes.count());
+    const insightsBefore = await phone.insights.count();
+    expect(mapBefore).toBeGreaterThan(0);
+
+    // Reinstall: entries come back from the cloud, everything else is gone.
+    const fresh = freshDb();
+    for (const e of await phone.entries.toArray()) await createEntry(fresh, { body: e.body, originalDate: e.originalDate, kind: 'import' });
+    const r = await applyHistory(fresh, f, await previewHistory(fresh, f));
+    expect(r.entries).toBe(0);
+    expect(await fresh.entries.count()).toBe(3);
+    expect(r.course).toBe(2);
+    expect((await fresh.mapProposals.count()) + (await fresh.mapNodes.count())).toBe(mapBefore);
+    expect(await fresh.insights.count()).toBe(insightsBefore);
+
+    // A third import doubles nothing up.
+    await applyHistory(fresh, f, await previewHistory(fresh, f));
+    expect((await fresh.mapProposals.count()) + (await fresh.mapNodes.count())).toBe(mapBefore);
+    expect(await fresh.insights.count()).toBe(insightsBefore);
+    expect(await fresh.prompts.where('source').equals('claude').count()).toBe(2);
+  });
+
   it('undo moves the batch to the bin and takes its prompts off the calendar', async () => {
     const db = freshDb();
     const f = parseHistory(file());

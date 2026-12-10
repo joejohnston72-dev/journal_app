@@ -133,3 +133,29 @@ export class SupabaseRemote implements Remote {
     return row ? revFromRow(row) : null;
   }
 }
+
+/** Supabase side of library sync (table library_rows; see the 20261210 migration). */
+export class SupabaseLibraryRemote {
+  constructor(private sb: SupabaseClient) {}
+
+  async putRows(rows: { kind: string; id: string; data: unknown }[]): Promise<void> {
+    const now = new Date().toISOString();
+    check(
+      await this.sb
+        .from('library_rows')
+        .upsert(rows.map((r) => ({ kind: r.kind, id: r.id, data: r.data, updated_at: now })), { onConflict: 'user_id,kind,id' }),
+    );
+  }
+
+  async allRows(): Promise<{ kind: string; id: string; data: unknown }[]> {
+    const out: { kind: string; id: string; data: unknown }[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const rows = check(
+        await this.sb.from('library_rows').select('kind,id,data').order('kind').order('id').range(from, from + PAGE - 1),
+      ) as { kind: string; id: string; data: unknown }[];
+      out.push(...rows);
+      if (rows.length < PAGE) break;
+    }
+    return out;
+  }
+}

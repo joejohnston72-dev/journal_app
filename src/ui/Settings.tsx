@@ -173,7 +173,9 @@ function BackupSection() {
     setMsg(null);
     try {
       const r = await restoreSnapshot(db, await f.text());
-      setMsg(`Restored ${r.entriesAdded} entries and ${r.revisionsAdded} versions. ${r.entriesSkipped} already here were left untouched.`);
+      setMsg(
+        `Restored ${r.entriesAdded} entries, ${r.revisionsAdded} versions, ${r.promptsAdded} prompts, ${r.sessionsAdded} sessions and ${r.mapRowsAdded} map and insight items. ${r.entriesSkipped} entries already here were left untouched.`,
+      );
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
     }

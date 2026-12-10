@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MapNode } from '../db/schema';
 import { NODE_TYPES, confidence } from '../insights/map';
-import { bubbleLabel, bubbleLayout, worldLayout, type Island, type Point } from '../insights/layout';
+import { bubbleLabel, bubbleLayout, worldLayout, type Island, type Point, type Relation } from '../insights/layout';
 import { reducedMotion } from './motion';
 
 /** Screen = world × k + (x, y). */
@@ -34,6 +34,8 @@ interface Props {
   sheetHeight: number;
   /** Bubbles: size = how often it comes up. Groups: every label readable, by type. */
   mode: 'bubbles' | 'groups';
+  /** How related things are: drawn as lines, and related bubbles sit near each other. */
+  related: Relation[];
 }
 
 /**
@@ -42,7 +44,7 @@ interface Props {
  * island of labelled pills. Either way nothing overlaps. Pinch or wheel to
  * zoom, drag to move, tap a type to zoom to it, tap a thing to focus it.
  */
-export function MapCanvas({ nodes, selected, onSelect, sheetHeight, mode }: Props) {
+export function MapCanvas({ nodes, selected, onSelect, sheetHeight, mode, related }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
@@ -61,13 +63,13 @@ export function MapCanvas({ nodes, selected, onSelect, sheetHeight, mode }: Prop
     const order = NODE_TYPES.map((t) => t.type);
     const input = nodes.map((n) => ({ id: n.id, group: n.type, weight: n.evidence.length, label: n.label }));
     if (mode === 'bubbles') {
-      const b = bubbleLayout(input, order);
+      const b = bubbleLayout(input, order, related, aspect);
       return { width: b.width, height: b.height, bubbles: b.bubbles, islands: [] as Island[] };
     }
     const w = worldLayout(input, order, aspect);
     return { width: w.width, height: w.height, bubbles: [], islands: w.islands };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, mode, mode === 'groups' ? Math.round(aspect * 10) : 0]);
+  }, [key, mode, Math.round(aspect * 10), related.map((r) => r.join(':')).join('|')]);
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   const pillById = useMemo(
     () => new Map<string, Point>([...world.bubbles.map((b) => [b.id, b] as const), ...world.islands.flatMap((i) => i.pills.map((p) => [p.id, p] as const))]),
@@ -83,6 +85,7 @@ export function MapCanvas({ nodes, selected, onSelect, sheetHeight, mode }: Prop
     const y0 = Math.min(...of.map((b) => b.y - b.r));
     return { x: x0, y: y0, w: Math.max(...of.map((b) => b.x + b.r)) - x0, h: Math.max(...of.map((b) => b.y + b.r)) - y0 };
   };
+  const [only, setOnly] = useState<string | null>(null);
   const zoomToGroup = (group: string) => {
     onSelect(null);
     fly(frame(groupBox(group), view, mode === 'groups' ? 1.4 : 1.6));
@@ -203,7 +206,7 @@ export function MapCanvas({ nodes, selected, onSelect, sheetHeight, mode }: Prop
   const c = cam ?? { x: 0, y: 0, k: 1 };
   const now = Date.now();
   const sel = selected ? byId.get(selected) : undefined;
-  const near = new Set(sel ? [sel.id, ...sel.links] : []);
+  const near = new Set(sel ? [sel.id, ...related.filter((r) => r[0] === sel.id || r[1] === sel.id).flatMap((r) => [r[0], r[1]])] : []);
   const zoomedIn = cam && cam.k > fit * 1.15;
 
   return (
@@ -237,18 +240,29 @@ export function MapCanvas({ nodes, selected, onSelect, sheetHeight, mode }: Prop
                 style={{ opacity: sel ? 0.4 : 1 }}
               />
             ))}
-            {sel &&
-              sel.links
-                .filter((l) => pillById.has(l))
-                .map((l) => {
-                  const a = pillById.get(sel.id)!;
-                  const p = pillById.get(l)!;
-                  return <line key={l} x1={a.x} y1={a.y} x2={p.x} y2={p.y} className="map-edge" style={{ strokeWidth: 2 / c.k }} />;
-                })}
+            {related.map(([ia, ib, w]) => {
+              const a = pillById.get(ia);
+              const b = pillById.get(ib);
+              if (!a || !b) return null;
+              const mine = !!sel && (ia === sel.id || ib === sel.id);
+              // Groups view: only the focused thing's lines, so islands stay tidy.
+              if (!mine && (sel || mode === 'groups')) return null;
+              return (
+                <line
+                  key={`${ia}-${ib}`}
+                  x1={a.x}
+                  y1={a.y}
+                  x2={b.x}
+                  y2={b.y}
+                  className={`map-edge${mine ? ' lit' : ''}`}
+                  style={{ strokeWidth: (mine ? 2.5 : 1.2 + Math.min(4, w) * 0.5) / Math.max(0.5, c.k) }}
+                />
+              );
+            })}
             {world.islands.flatMap((isl) =>
               isl.pills.map((p) => {
                 const n = byId.get(p.id)!;
-                const lit = !sel || near.has(p.id);
+                const lit = sel ? near.has(p.id) : !only || n.type === only;
                 return (
                   <g
                     key={p.id}
@@ -273,7 +287,7 @@ export function MapCanvas({ nodes, selected, onSelect, sheetHeight, mode }: Prop
             )}
             {world.bubbles.map((p) => {
               const n = byId.get(p.id)!;
-              const lit = !sel || near.has(p.id);
+              const lit = sel ? near.has(p.id) : !only || p.group === only;
               const lab = bubbleLabel(n.label, p.r);
               const readable = lab.size * c.k >= 7 || selected === p.id;
               return (
@@ -282,22 +296,25 @@ export function MapCanvas({ nodes, selected, onSelect, sheetHeight, mode }: Prop
                   data-id={p.id}
                   className={`map-bubble t-${n.type}${selected === p.id ? ' selected' : ''}`}
                   transform={`translate(${p.x} ${p.y})`}
-                  style={{ opacity: lit ? 0.55 + confidence(n, now) * 0.45 : 0.15 }}
                   tabIndex={0}
                   role="button"
                   aria-label={`${n.label}, ${n.evidence.length} ${n.evidence.length === 1 ? 'mention' : 'mentions'}`}
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(p.id)}
                 >
-                  <circle r={p.r} />
-                  {readable && (
-                    <text textAnchor="middle" style={{ fontSize: lab.size }}>
-                      {lab.lines.map((line, i) => (
-                        <tspan key={i} x={0} y={(i - (lab.lines.length - 1) / 2) * lab.size * 1.15} dy="0.35em">
-                          {line}
-                        </tspan>
-                      ))}
-                    </text>
-                  )}
+                  {/* Solid backing: lines run behind bubbles, never through them. */}
+                  <circle r={p.r} className="map-bubble-back" />
+                  <g style={{ opacity: lit ? 0.55 + confidence(n, now) * 0.45 : 0.15 }}>
+                    <circle r={p.r} />
+                    {readable && (
+                      <text textAnchor="middle" style={{ fontSize: lab.size }}>
+                        {lab.lines.map((line, i) => (
+                          <tspan key={i} x={0} y={(i - (lab.lines.length - 1) / 2) * lab.size * 1.15} dy="0.35em">
+                            {line}
+                          </tspan>
+                        ))}
+                      </text>
+                    )}
+                  </g>
                 </g>
               );
             })}
@@ -311,7 +328,9 @@ export function MapCanvas({ nodes, selected, onSelect, sheetHeight, mode }: Prop
             <li key={t.type}>
               <button
                 className={`t-${t.type}`}
-                onClick={() => zoomToGroup(t.type)}
+                aria-pressed={mode === 'bubbles' ? only === t.type : undefined}
+                // Bubbles: light up that type where it sits. Groups: zoom to its island.
+                onClick={() => (mode === 'bubbles' ? setOnly(only === t.type ? null : t.type) : zoomToGroup(t.type))}
               >
                 <span className="dot" />
                 {t.plural}

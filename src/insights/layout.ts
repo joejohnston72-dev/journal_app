@@ -102,6 +102,9 @@ export interface WeightedNode extends LayoutNode {
   /** Bigger = more evidence. Heaviest sit in the middle of their cluster. */
   weight: number;
 }
+/** [a, b, strength]: how related two things are (see insights/related.ts). */
+export type Relation = [string, string, number];
+
 export interface Bubble extends Point {
   id: string;
   group: string;
@@ -109,7 +112,7 @@ export interface Bubble extends Point {
 }
 
 /** Bubble size from how often a thing comes up: area grows with mentions, so a big issue looks big. */
-export const bubbleRadius = (mentions: number) => Math.round(30 + 14 * Math.sqrt(Math.max(0, mentions)));
+export const bubbleRadius = (mentions: number) => Math.round(40 + 16 * Math.sqrt(Math.max(0, mentions)));
 
 /**
  * The bubble map (MAP-1): one bubble per thing, sized by mentions, coloured
@@ -117,7 +120,15 @@ export const bubbleRadius = (mentions: number) => Math.round(30 + 14 * Math.sqrt
  * start nearest the middle; then bubbles are nudged apart until none touch.
  * Deterministic: the same map always lands in the same place.
  */
-export function bubbleLayout(nodes: WeightedNode[], groupOrder: string[], steps = 500): { bubbles: Bubble[]; width: number; height: number } {
+export function bubbleLayout(
+  nodes: WeightedNode[],
+  groupOrder: string[],
+  /** Related pairs [a, b, strength]: related bubbles are drawn towards each other. */
+  related: Relation[] = [],
+  /** Width / height of the screen: the map is stretched to fill it. */
+  aspect = 0.6,
+  steps = 500,
+): { bubbles: Bubble[]; width: number; height: number } {
   const groups = groupOrder.filter((g) => nodes.some((n) => n.group === g));
   const gap = 6;
   const bubbles: Bubble[] = [];
@@ -130,6 +141,7 @@ export function bubbleLayout(nodes: WeightedNode[], groupOrder: string[], steps 
     });
   });
   if (!bubbles.length) return { bubbles, width: 200, height: 200 };
+  const byId = new Map(bubbles.map((b) => [b.id, b]));
   for (let s = 0; s < steps; s++) {
     const pull = 0.04 * (1 - s / steps);
     const mid = new Map<string, { x: number; y: number; n: number }>();
@@ -140,11 +152,27 @@ export function bubbleLayout(nodes: WeightedNode[], groupOrder: string[], steps 
       m.n++;
       mid.set(b.group, m);
     }
+    // Pull harder sideways than up and down, so the map fills a tall phone screen.
+    const px = pull * Math.min(2.5, Math.max(0.4, 1.2 / aspect));
+    const py = pull * Math.min(2.5, Math.max(0.4, aspect));
     for (const b of bubbles) {
-      // Towards the middle, and towards the rest of its type, so types stay together.
+      // Towards the middle, and a little towards the rest of its type.
       const m = mid.get(b.group)!;
-      b.x += -b.x * pull + (m.x / m.n - b.x) * pull * 1.5;
-      b.y += -b.y * pull + (m.y / m.n - b.y) * pull * 1.5;
+      b.x += -b.x * px + (m.x / m.n - b.x) * pull * 0.8;
+      b.y += -b.y * py + (m.y / m.n - b.y) * pull * 0.8;
+    }
+    // Related things draw together, more strongly the more they share.
+    for (const [ia, ib, w] of related) {
+      const a = byId.get(ia);
+      const b = byId.get(ib);
+      if (!a || !b) continue;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const f = Math.min(0.2, 0.02 * w) * (1 - s / steps);
+      a.x += dx * f;
+      a.y += dy * f;
+      b.x -= dx * f;
+      b.y -= dy * f;
     }
     for (let pass = 0; pass < 2; pass++)
       for (let i = 0; i < bubbles.length; i++)
@@ -184,7 +212,7 @@ export function bubbleLayout(nodes: WeightedNode[], groupOrder: string[], steps 
 
 /** A bubble's label: font size and up to three lines that fit inside it. */
 export function bubbleLabel(label: string, r: number): { size: number; lines: string[] } {
-  const size = Math.round(Math.min(26, Math.max(11, r / 2.6)));
+  const size = Math.round(Math.min(15, Math.max(11, r / 4.5)));
   const maxChars = Math.max(4, Math.floor((r * 1.7) / (size * 0.56)));
   const lines: string[] = [];
   let line = '';

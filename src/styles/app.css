@@ -913,6 +913,16 @@ p {
   stroke-width: 3;
 }
 
+.map-edge {
+  stroke: var(--muted);
+  opacity: 0.28;
+  stroke-linecap: round;
+  transition: opacity var(--dur) var(--ease);
+}
+.map-edge.lit {
+  stroke: var(--accent);
+  opacity: 0.8;
+}
 .map-bubble {
   cursor: pointer;
   transition: opacity var(--dur) var(--ease);
@@ -922,7 +932,11 @@ p {
   stroke: var(--node);
   stroke-width: 1.5;
 }
-.map-bubble.selected circle {
+.map-bubble circle.map-bubble-back {
+  fill: var(--bg);
+  stroke: none;
+}
+.map-bubble.selected circle:not(.map-bubble-back) {
   stroke-width: 4;
   fill: color-mix(in srgb, var(--node) 50%, var(--surface));
 }
@@ -935,7 +949,7 @@ p {
 .map-bubble:focus-visible {
   outline: none;
 }
-.map-bubble:focus-visible circle {
+.map-bubble:focus-visible circle:not(.map-bubble-back) {
   stroke: var(--focus);
   stroke-width: 4;
 }
@@ -964,6 +978,10 @@ p {
   color: var(--text-soft);
   font: inherit;
   cursor: pointer;
+}
+.map-legend button[aria-pressed='true'] {
+  border-color: var(--node);
+  color: var(--text);
 }
 .map-legend .dot {
   width: 8px;

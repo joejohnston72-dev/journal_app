@@ -20,6 +20,8 @@ import {
   unlinkNodes,
 } from '../insights/map';
 import { MapCanvas } from './MapCanvas';
+import { relations } from '../insights/related';
+import type { Relation } from '../insights/layout';
 
 interface Props {
   onOpenEntry: (entryId: string) => void;
@@ -34,6 +36,7 @@ interface Props {
  */
 export function MapScreen({ onOpenEntry, onRefresh }: Props) {
   const nodes = useLiveQuery(() => db.mapNodes.toArray(), []);
+  const insights = useLiveQuery(() => db.insights.toArray(), []);
   const pendingCount = useLiveQuery(() => db.mapProposals.where('status').equals('pending').count(), []);
   const waitingReply = useLiveQuery(async () => !!(await getPendingRequest(db)), []);
   const [view, setViewNow] = useState<'bubbles' | 'groups' | 'list'>(() => {
@@ -53,6 +56,7 @@ export function MapScreen({ onOpenEntry, onRefresh }: Props) {
   const [sheetH, setSheetH] = useState(0);
   if (!nodes) return <main className="screen" />;
   const active = nodes.filter((n) => n.status === 'active');
+  const related = relations(active, insights ?? []);
   const focusNode = focused ? active.find((n) => n.id === focused) : undefined;
   const editNode = editing ? nodes.find((n) => n.id === editing) : undefined;
   const sheet = editNode && (
@@ -75,7 +79,7 @@ export function MapScreen({ onOpenEntry, onRefresh }: Props) {
   if (view !== 'list' && active.length > 0)
     return (
       <main className="map-full">
-        <MapCanvas mode={view} nodes={active} selected={focusNode?.id ?? null} onSelect={setFocused} sheetHeight={focusNode ? sheetH : 0} />
+        <MapCanvas mode={view} related={related} nodes={active} selected={focusNode?.id ?? null} onSelect={setFocused} sheetHeight={focusNode ? sheetH : 0} />
         <header className="map-top">
           <div className="map-top-row">
             <h1>Your map</h1>
@@ -97,6 +101,7 @@ export function MapScreen({ onOpenEntry, onRefresh }: Props) {
             key={focusNode.id}
             node={focusNode}
             all={nodes}
+            related={related}
             onClose={() => setFocused(null)}
             onFocus={setFocused}
             onEdit={() => setEditing(focusNode.id)}
@@ -137,6 +142,7 @@ export function MapScreen({ onOpenEntry, onRefresh }: Props) {
 function NodeFocus({
   node,
   all,
+  related,
   onClose,
   onFocus,
   onEdit,
@@ -145,6 +151,7 @@ function NodeFocus({
 }: {
   node: MapNode;
   all: MapNode[];
+  related: Relation[];
   onClose: () => void;
   onFocus: (id: string) => void;
   onEdit: () => void;
@@ -167,7 +174,11 @@ function NodeFocus({
   }, [onHeight]);
   const byId = new Map(all.map((n) => [n.id, n]));
   const conf = confidence(node);
-  const links = node.links.map((l) => byId.get(l)).filter((n): n is MapNode => !!n && n.status === 'active');
+  // Strongest first: a direct link, then shared insights, then shared entries.
+  const links = related
+    .filter((r) => r[0] === node.id || r[1] === node.id)
+    .map((r) => byId.get(r[0] === node.id ? r[1] : r[0]))
+    .filter((n): n is MapNode => !!n && n.status === 'active');
   const quotes = [...node.evidence].sort((a, b) => b.date.localeCompare(a.date));
 
   return (
@@ -207,7 +218,7 @@ function NodeFocus({
         {quotes.length > 3 && <p className="muted small">And {quotes.length - 3} more in Details.</p>}
         {links.length > 0 && (
           <>
-            <h2>Connected to</h2>
+            <h2>Related</h2>
             <div className="row">
               {links.map((n) => (
                 <button key={n.id} className={`chip link small t-${n.type}`} onClick={() => onFocus(n.id)}>

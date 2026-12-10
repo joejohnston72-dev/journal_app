@@ -178,22 +178,35 @@ export async function resolveConflict(
   return out;
 }
 
-/** Title shown in lists: the user's/auto title, else the first line. */
-export function displayTitle(e: Pick<Entry, 'title' | 'body'>): string {
+/** CAP-1: a day's quick notes live on their own page, apart from the prompt answer. */
+export const QUICK_NOTES_TITLE = 'Quick notes';
+
+/** Title shown in lists: the user's/auto title, else the first line. Quick note pages are called "Quick notes". */
+export function displayTitle(e: Pick<Entry, 'title' | 'body'> & { kind?: Entry['kind'] }): string {
   if (e.title.trim()) return e.title.trim();
+  if (e.kind === 'quick') return QUICK_NOTES_TITLE;
   const first = e.body.split('\n').find((l) => l.trim() && !isDividerLine(l));
   if (!first) return 'Untitled';
   return first.length > 60 ? `${first.slice(0, 57).trimEnd()}…` : first.trim();
 }
 
-/** Today's written entry (one per day: prompt answers and quick thoughts share it). */
+/** Today's written entry: the prompt answer page. Quick notes have their own page (findTodaysNotes). */
 export async function findTodaysEntry(db: JournalDB, now = new Date()): Promise<Entry | undefined> {
+  return findToday(db, 'text', now);
+}
+
+/** CAP-1: today's quick notes page, kept apart from the prompt answer. */
+export async function findTodaysNotes(db: JournalDB, now = new Date()): Promise<Entry | undefined> {
+  return findToday(db, 'quick', now);
+}
+
+async function findToday(db: JournalDB, kind: 'text' | 'quick', now: Date): Promise<Entry | undefined> {
   const recent = await db.entries.orderBy('originalDate').reverse().limit(20).toArray();
   return recent.find((e) => {
     const d = new Date(e.originalDate);
     return (
       !e.deletedAt &&
-      e.kind === 'text' &&
+      e.kind === kind &&
       d.getFullYear() === now.getFullYear() &&
       d.getMonth() === now.getMonth() &&
       d.getDate() === now.getDate()

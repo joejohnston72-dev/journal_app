@@ -7,7 +7,7 @@ import { MapScreen } from './ui/MapScreen';
 import { EntryEditor } from './ui/EntryEditor';
 import { Reflect } from './ui/Reflect';
 import { db } from './db/schema';
-import { findTodaysEntry } from './db/entries';
+import { findTodaysEntry, findTodaysNotes } from './db/entries';
 import { fallbackPrompt, todaysPrompt } from './prompts/library';
 import { startMorning } from './session/record';
 import type { Length } from './session/plan';
@@ -34,6 +34,8 @@ interface Editing {
   prompt?: string;
   promptId?: string;
   capture?: boolean;
+  /** CAP-1: a quick note, written on the day's own Quick notes page. */
+  quick?: boolean;
   kind?: { label: string; placeholder: string };
   key: number;
 }
@@ -57,7 +59,7 @@ export function App() {
   const [refreshing, setRefreshing] = useState(false);
   const refresh = (on: boolean) => withTransition(() => setRefreshing(on), on ? 'up' : 'down');
   const [reflecting, setReflecting] = useState<{ entryId: string; promptId?: string } | null>(null);
-  const open = (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean; kind?: { label: string; placeholder: string } }) => {
+  const open = (opts: { entryId?: string; prompt?: string; promptId?: string; capture?: boolean; quick?: boolean; kind?: { label: string; placeholder: string } }) => {
     const next = { ...opts, key: Date.now() };
     withTransition(() => setEditing(next), 'up');
   };
@@ -79,11 +81,11 @@ export function App() {
     }, reflect ? 'fade' : 'down');
   };
 
-  // CAP-1: + Quick thought, on every screen. For now a tap opens today's page; the slide-up menu comes later (CAP-2, CAP-4).
+  // CAP-1: + Quick thought, on every screen. Quick notes go on their own page for the day, never into the prompt answer (owner, 10 Dec 2026).
   const quickThought = async (c: Capture = 'thought') => {
-    const e = await findTodaysEntry(db);
-    const k = CAPTURES.find((x) => x.id === c);
-    open({ entryId: e?.id, capture: true, kind: c === 'thought' || !k ? undefined : { label: k.label, placeholder: k.placeholder } });
+    const e = await findTodaysNotes(db);
+    const k = CAPTURES.find((x) => x.id === c) ?? CAPTURES.find((x) => x.id === 'thought')!;
+    open({ entryId: e?.id, capture: true, quick: true, kind: { label: k.label, placeholder: k.placeholder } });
   };
 
   // Today's page with today's prompt, from anywhere (Calendar uses it).
@@ -114,7 +116,7 @@ export function App() {
       </div>
 
       {editing && (
-        <EntryEditor key={editing.key} entryId={editing.entryId} prompt={editing.prompt} promptId={editing.promptId} capture={editing.capture} kind={editing.kind} onClose={closeEditor} />
+        <EntryEditor key={editing.key} entryId={editing.entryId} prompt={editing.prompt} promptId={editing.promptId} capture={editing.capture} quick={editing.quick} kind={editing.kind} onClose={closeEditor} />
       )}
       {refreshing && <Refresh onClose={() => refresh(false)} />}
       {session && (

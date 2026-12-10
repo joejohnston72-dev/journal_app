@@ -800,79 +800,252 @@ p {
 .t-framework { --node: var(--node-framework); }
 .t-person { --node: var(--node-person); }
 
+/* Map tab (MAP-1): the map is the whole screen; title, focus card and dock float over it. */
+.map-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  flex-wrap: wrap;
+}
+.map-top-row h1 {
+  margin: 0;
+}
 .segmented.map-view-switch {
-  margin-top: var(--s5);
+  margin: 0;
+}
+.screen > .map-top-row {
+  margin-bottom: var(--s5);
 }
 
-.map-graph svg {
+.map-full {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+.map-canvas {
+  position: absolute;
+  inset: 0;
+}
+.map-canvas svg {
   display: block;
-  width: 100%;
-  height: auto;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.map-top {
+  position: absolute;
+  inset: 0 0 auto 0;
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + var(--s3)) var(--s4) var(--s2);
+  pointer-events: none;
+  background: linear-gradient(var(--bg) 70%, transparent);
+}
+.map-top > * {
+  pointer-events: auto;
+}
+.map-top h1 {
+  font-size: var(--text-lg);
+}
+.map-top .map-top-row {
+  flex-wrap: nowrap;
+}
+.map-top .segmented button {
+  font-size: var(--text-sm);
+  padding-inline: var(--s3);
+  white-space: nowrap;
+}
+.map-top .map-top-row.small {
+  justify-content: flex-start;
+  gap: var(--s1);
+  margin-left: calc(-1 * var(--s3));
+}
+.map-fit {
+  position: absolute;
+  right: var(--s4);
+  top: calc(env(safe-area-inset-top) + 112px);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--line);
+}
+
+.map-island {
+  fill: color-mix(in srgb, var(--node) 6%, transparent);
+  stroke: color-mix(in srgb, var(--node) 22%, transparent);
+  stroke-width: 1;
+  transition: opacity var(--dur) var(--ease);
+}
+.map-island-name {
+  fill: var(--node);
+  font: 600 13px var(--font-ui);
+  letter-spacing: 0.02em;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  cursor: pointer;
+}
+.map-pill {
+  cursor: pointer;
+  transition: opacity var(--dur) var(--ease);
+}
+.map-pill rect {
+  fill: color-mix(in srgb, var(--node) 22%, var(--surface));
+  stroke: var(--node);
+  stroke-width: 1.2;
+}
+.map-pill.selected rect {
+  stroke-width: 3;
+  fill: color-mix(in srgb, var(--node) 40%, var(--surface));
+}
+.map-pill text {
+  fill: var(--text);
+  font: 13px var(--font-ui);
+  pointer-events: none;
+}
+.map-pill:focus,
+.map-pill:focus-visible {
+  outline: none;
+}
+.map-pill:focus-visible rect {
+  stroke: var(--focus);
+  stroke-width: 3;
 }
 
 .map-edge {
   stroke: var(--muted);
-  stroke-width: 1.2;
+  opacity: 0.28;
+  stroke-linecap: round;
   transition: opacity var(--dur) var(--ease);
 }
-
-.map-sheet {
-  z-index: 10;
+.map-edge.lit {
+  stroke: var(--accent);
+  opacity: 0.8;
 }
-
-.map-node {
+.map-dot {
+  fill: var(--node);
   cursor: pointer;
   transition: opacity var(--dur) var(--ease);
 }
-
-.map-node circle {
-  fill: color-mix(in srgb, var(--node) 35%, transparent);
-  stroke: var(--node);
-  stroke-width: 1.5;
+.map-dot.selected {
+  stroke: var(--text);
 }
-
-.map-node circle.selected {
-  stroke-width: 3;
-}
-
-.map-node text {
-  fill: var(--text-soft);
-  font-size: 15px;
-  font-family: var(--font-ui);
-  pointer-events: none;
-}
-
-.map-node:focus-visible {
+.map-dot:focus,
+.map-dot:focus-visible {
   outline: none;
 }
-
-.map-node:focus-visible circle {
+.map-dot:focus-visible {
   stroke: var(--focus);
-  stroke-width: 4;
+}
+.map-label {
+  fill: var(--text-soft);
+  font-family: var(--font-ui);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+.map-label.big,
+.map-label.selected {
+  fill: var(--text);
+  font-weight: 600;
 }
 
 .map-legend {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + var(--s4));
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0 var(--s3);
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s2) var(--s4);
+  justify-content: center;
+  gap: var(--s1);
   list-style: none;
-  padding: 0;
-  margin: var(--s3) 0;
-  color: var(--muted);
+}
+.map-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  color: var(--text-soft);
+  font: inherit;
+  cursor: pointer;
+}
+.map-legend button[aria-pressed='true'] {
+  border-color: var(--node);
+  color: var(--text);
+}
+.map-legend .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--node);
 }
 
-.map-legend .dot {
+.map-focus {
+  position: absolute;
+  left: var(--s3);
+  right: var(--s3);
+  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + var(--s4));
+  max-width: calc(var(--measure) - 2 * var(--s3));
+  margin: 0 auto;
+  max-height: 46dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--node);
+  border-radius: var(--radius-lg);
+  padding: var(--s3) var(--s4) var(--s4);
+  animation: fade-in var(--dur) var(--ease);
+}
+.map-focus-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.map-focus-head .eyebrow {
+  margin: 0;
+}
+.map-focus .dot {
   display: inline-block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--node);
-  margin-right: var(--s1);
+}
+.map-focus .list-title {
+  font-size: var(--text-lg, 1.2rem);
+  margin: var(--s1) 0 var(--s2);
+}
+.map-focus h2 {
+  margin: var(--s4) 0 var(--s2);
+}
+.map-focus-insight {
+  margin-bottom: var(--s3);
+}
+.map-focus-insight .eyebrow {
+  margin: 0;
+}
+.map-focus-insight p.small {
+  margin: 0;
+}
+.map-focus > .btn {
+  margin-top: var(--s4);
+}
+.map-focus .chip.link {
+  border-color: var(--node);
+}
+
+.map-sheet {
+  z-index: 10;
 }
 
 .proposal {

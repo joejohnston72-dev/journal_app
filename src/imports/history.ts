@@ -93,7 +93,7 @@ export function parseHistory(raw: string): HistoryFile {
     throw new Error('That doesn’t look like Claude’s history file. Load the daybook-history file Claude made.');
   }
   if (!data || typeof data !== 'object' || data.format !== HISTORY_FORMAT) {
-    throw new Error('That isn’t a history file. Use the prompt under “Import my history” so Claude makes the right kind.');
+    throw new Error('That isn’t a history file. Use the prompt under “Bringing in your old journal?” in Settings so Claude makes the right kind.');
   }
   const seenRefs = new Set<string>();
   const entries: HistoryEntry[] = [];

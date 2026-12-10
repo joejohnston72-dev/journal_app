@@ -161,15 +161,16 @@ describe('history prompt samples (rule 5)', () => {
   });
 });
 
-describe('Import my history screen', () => {
-  it('starts with the three steps: copy the prompt, answer Claude, load the file', async () => {
+describe('Load a file (owner, 10 Dec 2026)', () => {
+  it('one button and one paste box, with the old-journal steps tucked underneath', async () => {
     const { renderToStaticMarkup } = await import('react-dom/server');
     const { createElement } = await import('react');
-    const { HistoryImport } = await import('../src/ui/HistoryImport');
-    const html = renderToStaticMarkup(createElement(HistoryImport));
-    expect(html).toContain('Import my history');
+    const { LoadFile } = await import('../src/ui/HistoryImport');
+    const html = renderToStaticMarkup(createElement(LoadFile));
+    expect(html.match(/type="file"/g)).toHaveLength(1);
+    expect(html).toContain('Load a file');
+    expect(html).toContain('Bringing in your old journal?');
     expect(html).toContain('Copy the prompt');
-    expect(html).toContain('Load Claude’s file');
     expect(html).not.toContain('Import preview');
   });
 });

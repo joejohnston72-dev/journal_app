@@ -2117,3 +2117,9 @@ html[data-holding] * {
   min-width: 48px;
   padding: 0 var(--s2);
 }
+
+/* Advanced: backup file, tucked away now the account keeps everything (owner, 10 Dec 2026). */
+.settings-advanced > summary {
+  cursor: pointer;
+  padding: var(--s2) 0;
+}

@@ -1,14 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
-import { exportSnapshot, restoreSnapshot, snapshotFileName } from '../backup/snapshot';
+import { exportSnapshot, snapshotFileName } from '../backup/snapshot';
 import { sendPasswordLink, signIn, signOut, syncNow, useSyncState } from '../sync/controller';
 import { timeAgo } from '../lib/format';
 import { chooseTheme, getTheme, THEME_NAMES, type Theme } from '../lib/theme';
-import { importPrompts, parsePromptText } from '../prompts/library';
 import { loopStatus } from '../insights/due';
 import { motionStatus } from './motion';
-import { HistoryImport } from './HistoryImport';
+import { LoadFile } from './HistoryImport';
 import { reminderOn, reminderReadiness, savedReminderTime, setReminder, turnReminderOff } from '../notify/reminder';
 
 /**
@@ -23,17 +22,21 @@ export function Settings({ onRefresh }: { onRefresh: () => void }) {
         <AccountSection />
         <NotificationSection />
       </Group>
-      <Group title="Keeping your writing safe">
-        <BackupSection />
-      </Group>
       <Group title="Claude and your prompts">
         <PromptsSection onRefresh={onRefresh} />
-        <HistoryImport />
+        <LoadFile />
       </Group>
       <Group title="This phone">
         <AppearanceSection />
         <StorageSection />
       </Group>
+      {/* Everything is saved to your account and comes back on sign-in, so backup files are rarely needed (owner, 10 Dec 2026). */}
+      <details className="settings-section settings-advanced">
+        <summary className="muted small">Advanced</summary>
+        <div className="settings-group">
+          <BackupSection />
+        </div>
+      </details>
     </main>
   );
 }
@@ -149,7 +152,6 @@ function AccountSection() {
 }
 
 function BackupSection() {
-  const [msg, setMsg] = useState<string | null>(null);
 
   const download = async () => {
     const snap = await exportSnapshot(db);
@@ -168,33 +170,15 @@ function BackupSection() {
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
 
-  const restore = async (f: File | undefined) => {
-    if (!f) return;
-    setMsg(null);
-    try {
-      const r = await restoreSnapshot(db, await f.text());
-      setMsg(
-        `Restored ${r.entriesAdded} entries, ${r.revisionsAdded} versions, ${r.promptsAdded} prompts, ${r.sessionsAdded} sessions and ${r.mapRowsAdded} map and insight items. ${r.entriesSkipped} entries already here were left untouched.`,
-      );
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
-    }
-  };
 
   return (
     <>
-      <Item title="Backup file" desc="Saves every entry and every version as one file you keep, in Files or anywhere you like.">
+      <Item title="Backup file" desc="Your account already keeps everything. This saves a copy as one file, in Files or anywhere you like. To load one, use Load a file.">
         <div className="row">
           <button className="btn" onClick={() => void download()}>
             Download backup
           </button>
-          <label className="btn btn-quiet">
-            Restore from file
-            <input type="file" accept="application/json,.json" hidden onChange={(e) => void restore(e.target.files?.[0])} />
-          </label>
         </div>
-        <p className="settings-note">Restoring only adds what’s missing. It never overwrites anything on this phone.</p>
-        {msg && <p className="small">{msg}</p>}
       </Item>
     </>
   );
@@ -309,8 +293,6 @@ function StorageSection() {
 /** LOOP-1, PRM-1: where prompts stand, and the way into Refresh with Claude (owner, 8 Dec 2026). */
 function PromptsSection({ onRefresh }: { onRefresh: () => void }) {
   const status = useLiveQuery(() => loopStatus(db, new Date()), []);
-  const [paste, setPaste] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
   const until = status?.plannedUntil
     ? new Date(status.plannedUntil + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
     : null;
@@ -328,26 +310,6 @@ function PromptsSection({ onRefresh }: { onRefresh: () => void }) {
         <button className="btn btn-primary" onClick={onRefresh}>
           Start
         </button>
-      </Item>
-      <Item title="Add your own prompts" desc="One per line. They go onto the calendar after the ones already planned.">
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            try {
-              const r = await importPrompts(db, parsePromptText(paste), 'claude', `batch ${new Date().toISOString().slice(0, 10)}`);
-              setMsg(`Added ${r.added} prompts${r.skipped ? ` (${r.skipped} already in your library)` : ''}.`);
-              if (r.added) setPaste('');
-            } catch (err) {
-              setMsg(err instanceof Error ? err.message : String(err));
-            }
-          }}
-        >
-          <textarea className="field" rows={3} placeholder="One prompt per line" value={paste} onChange={(e) => setPaste(e.target.value)} />
-          <button className="btn" disabled={!paste.trim()}>
-            Add to calendar
-          </button>
-        </form>
-        {msg && <p className="small">{msg}</p>}
       </Item>
     </>
   );

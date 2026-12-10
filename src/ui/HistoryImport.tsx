@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
-import { exportSnapshot, snapshotFileName } from '../backup/snapshot';
+import { exportSnapshot, restoreSnapshot, snapshotFileName } from '../backup/snapshot';
+import { detectFile } from '../imports/detect';
+import { applyReply } from '../insights/loop';
+import { importPrompts, parsePromptText } from '../prompts/library';
 import { shareFile } from '../insights/exchange';
 import {
   applyHistory,
@@ -33,8 +36,12 @@ function range(rows: PreviewRow[]): string {
   return d.length ? `${d[0]} to ${d[d.length - 1]}` : '';
 }
 
-/** IMP-1, IMP-3: "Import my history". Prompt for Claude → load its file → preview → backup → import, with Undo. */
-export function HistoryImport() {
+/**
+ * One "Load a file" for everything (owner, 10 Dec 2026): Claude's refresh reply, a
+ * history file, a list of prompts, or an old backup. Daybook works out which.
+ * History files keep their preview → backup → import → Undo steps (IMP-1, IMP-3).
+ */
+export function LoadFile() {
   const [file, setFile] = useState<HistoryFile | null>(null);
   const [rows, setRows] = useState<PreviewRow[]>([]);
   const [originals, setOriginals] = useState<string[]>([]);
@@ -55,6 +62,19 @@ export function HistoryImport() {
   const load = async (text: string, orig = originals) => {
     setMsg(null);
     setReport(null);
+    const kind = detectFile(text);
+    if (kind !== 'history') {
+      setBusy(true);
+      try {
+        setMsg(await loadOther(kind, text));
+        setPaste('');
+      } catch (e) {
+        fail(e);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     try {
       const f = parseHistory(text);
       setFile(f);
@@ -100,13 +120,35 @@ export function HistoryImport() {
 
   return (
     <div className="settings-item">
-      <p className="settings-title">Import my history</p>
+      <p className="settings-title">Load a file</p>
       <p className="settings-desc">
-        Bring in your old journal, therapy chats and the rest of your prompt course. Claude does the sorting. Your words come in exactly as you wrote
-        them, with their original dates.
+        Anything Claude gives you: a refresh reply, your journal history, or a list of prompts. Daybook works out which it is. Loading only ever adds.
       </p>
 
       {!file && (
+        <>
+          <label className="btn btn-primary btn-block">
+            {busy ? 'Loading…' : 'Load a file'}
+            <input
+              type="file"
+              className="visually-hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (f) void readHistoryFile(f).then((t) => load(t), fail);
+              }}
+            />
+          </label>
+          <textarea className="field" rows={2} placeholder="Or paste it here" value={paste} onChange={(e) => setPaste(e.target.value)} />
+          <button className="btn" disabled={!paste.trim() || busy} onClick={() => void load(paste)}>
+            Add what I pasted
+          </button>
+        </>
+      )}
+
+      {!file && (
+        <details className="small">
+          <summary className="muted">Bringing in your old journal?</summary>
         <ol className="refresh-list small">
           <li>
             Copy the prompt and paste it into a new Claude chat. Attach your journal note too.{' '}
@@ -118,27 +160,9 @@ export function HistoryImport() {
             </a>
           </li>
           <li>Answer Claude’s questions. It then makes a file called daybook-history.json (or a few parts).</li>
-          <li>
-            Load the file here. For a file in parts, load them one at a time.
-            <label className="btn btn-block">
-              Load Claude’s file
-              <input
-                type="file"
-                accept=".json,.txt,.md,application/json,text/plain,text/markdown"
-                className="visually-hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = '';
-                  if (f) void readHistoryFile(f).then((t) => load(t), fail);
-                }}
-              />
-            </label>
-            <textarea className="field" rows={2} placeholder="Or paste Claude’s reply here" value={paste} onChange={(e) => setPaste(e.target.value)} />
-            <button className="btn" disabled={!paste.trim()} onClick={() => void load(paste)}>
-              Check the pasted reply
-            </button>
-          </li>
+          <li>Load it with Load a file above. For a file in parts, load them one at a time.</li>
         </ol>
+        </details>
       )}
 
       {file && (
@@ -230,4 +254,22 @@ export function HistoryImport() {
       {msg && <p className="small">{msg}</p>}
     </div>
   );
+}
+
+/** Everything that isn't a history file: added straight away, add-only. Returns a plain-English summary. */
+async function loadOther(kind: ReturnType<typeof detectFile>, text: string): Promise<string> {
+  if (kind === 'reply') {
+    const r = await applyReply(db, text);
+    const left = r.rejected.length ? ` ${r.rejected.length} left out because the quotes didn’t match your words.` : '';
+    return `Claude’s reply added: ${plural(r.prompts, 'prompt')} on your calendar, ${plural(r.proposals, 'map idea')} and ${plural(r.insights, 'insight')} on Map.${left}`;
+  }
+  if (kind === 'prompts') {
+    const r = await importPrompts(db, parsePromptText(text), 'claude', `batch ${new Date().toISOString().slice(0, 10)}`);
+    return `Added ${plural(r.added, 'prompt')} to your calendar${r.skipped ? ` (${r.skipped} already there)` : ''}.`;
+  }
+  if (kind === 'backup') {
+    const r = await restoreSnapshot(db, text);
+    return `Backup loaded: added ${plural(r.entriesAdded, 'entry', 'entries')}, ${plural(r.promptsAdded, 'prompt')}, ${plural(r.sessionsAdded, 'session')} and ${plural(r.mapRowsAdded, 'map item')}. Nothing already here was changed.`;
+  }
+  throw new Error('Daybook couldn’t tell what this is. Load the file exactly as Claude gave it, or paste prompts one per line.');
 }

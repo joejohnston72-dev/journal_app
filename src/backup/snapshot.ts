@@ -34,6 +34,7 @@ export interface RestoreReport {
   promptsAdded: number;
   sessionsAdded: number;
   mapRowsAdded: number;
+  stampsAdded: number;
 }
 
 export async function exportSnapshot(db: JournalDB, now = new Date()): Promise<Snapshot> {
@@ -90,7 +91,7 @@ export function parseSnapshot(raw: unknown): Snapshot {
 
 export async function restoreSnapshot(db: JournalDB, input: unknown): Promise<RestoreReport> {
   const snap = parseSnapshot(input);
-  const report: RestoreReport = { entriesAdded: 0, entriesSkipped: 0, revisionsAdded: 0, revisionsSkipped: 0, promptsAdded: 0, sessionsAdded: 0, mapRowsAdded: 0 };
+  const report: RestoreReport = { entriesAdded: 0, entriesSkipped: 0, revisionsAdded: 0, revisionsSkipped: 0, promptsAdded: 0, sessionsAdded: 0, mapRowsAdded: 0, stampsAdded: 0 };
   const extra = [db.mapNodes, db.mapProposals, db.insights, db.analysisRuns];
   await db.transaction('rw', [db.entries, db.revisions, db.prompts, db.sessions, ...extra], async () => {
     for (const k of EXTRA) {
@@ -117,6 +118,16 @@ export async function restoreSnapshot(db: JournalDB, input: unknown): Promise<Re
     await db.revisions.bulkAdd(revs);
     report.revisionsAdded = revs.length;
     report.revisionsSkipped = snap.revisions.length - revs.length;
+
+    // Entry stamps live only on the phone's copy of an entry: fill any this phone is missing (never replace one).
+    for (const e of snap.entries) {
+      if (!e.stamp) continue;
+      const local = await db.entries.get(e.id);
+      if (local && !local.stamp) {
+        await db.entries.update(e.id, { stamp: e.stamp });
+        report.stampsAdded++;
+      }
+    }
 
     const haveEntries = new Set(await db.entries.toCollection().primaryKeys());
     const entries = snap.entries

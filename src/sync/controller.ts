@@ -3,7 +3,9 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { db } from '../db/schema';
 import { syncOnce } from './engine';
-import { SupabaseRemote } from './supabaseRemote';
+import { SupabaseLibraryRemote, SupabaseRemote } from './supabaseRemote';
+import { LIBRARY_TABLES, pushLibrary, restoreLibrary } from './library';
+import { applyTheme } from '../lib/theme';
 import { onLocalChange } from './signal';
 import { NetworkError } from './remote';
 
@@ -34,6 +36,17 @@ const subs = new Set<() => void>();
 let session: Session | null = null;
 let debounce: ReturnType<typeof setTimeout> | undefined;
 const remote = supabase ? new SupabaseRemote(supabase) : null;
+const library = supabase ? new SupabaseLibraryRemote(supabase) : null;
+/** Cloud library is merged in once per launch after sign-in, then kept up to date. */
+let libraryRestored = false;
+
+function settingsStore(): Storage | undefined {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+}
 
 function set(patch: Partial<SyncState>) {
   state = { ...state, ...patch };
@@ -46,6 +59,21 @@ export async function syncNow(): Promise<void> {
   set({ status: 'syncing', error: null });
   try {
     await syncOnce(db, remote);
+    if (library) {
+      try {
+        // Restore first (adds only what's missing), so a fresh install gets everything back.
+        if (!libraryRestored) {
+          const r = await restoreLibrary(db, library, settingsStore());
+          libraryRestored = true;
+          if (r.settingsAdded) applyTheme();
+        }
+        await pushLibrary(db, library, settingsStore());
+      } catch (e) {
+        // Entries are already safe; the library retries on the next sync.
+        if (e instanceof NetworkError) throw e;
+        console.warn('Library sync failed', e);
+      }
+    }
     set({ status: 'idle', lastSyncAt: Date.now() });
   } catch (e) {
     if (e instanceof NetworkError || !navigator.onLine) set({ status: 'offline' });
@@ -64,11 +92,17 @@ export function startSync(): void {
   started = true;
   void db.meta.get('lastSyncAt').then((m) => set({ lastSyncAt: typeof m?.value === 'number' ? m.value : null }));
   supabase.auth.onAuthStateChange((event, s) => {
+    if (s?.user.id !== session?.user.id) libraryRestored = false;
     session = s;
     set({ status: s ? 'idle' : 'signed-out', email: s?.user.email ?? null, ...(event === 'PASSWORD_RECOVERY' ? { recovery: true } : {}) });
     if (s) soon(0);
   });
   onLocalChange(() => soon());
+  // Prompts, map, insights and sessions don't go through entries.ts, so watch their tables too.
+  for (const t of LIBRARY_TABLES) {
+    db.table(t).hook('creating', () => soon());
+    db.table(t).hook('updating', () => soon());
+  }
   window.addEventListener('online', () => soon(0));
   window.addEventListener('offline', () => set({ status: 'offline' }));
   document.addEventListener('visibilitychange', () => {

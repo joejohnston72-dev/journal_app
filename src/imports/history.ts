@@ -1,4 +1,4 @@
-import type { JournalDB, Prompt } from '../db/schema';
+import type { Entry, JournalDB, Prompt } from '../db/schema';
 import { createEntry, moveToBin } from '../db/entries';
 import { newId } from '../lib/id';
 import { importPrompts, localDay } from '../prompts/library';
@@ -203,6 +203,21 @@ export async function applyHistory(db: JournalDB, file: HistoryFile, rows: Previ
     refs[r.ref] = { id: e.id, revisionId: e.headRevisionId, date: originalDate };
   }
 
+  // Entries already in Daybook (skipped as duplicates) still anchor the map and insights,
+  // so re-importing the same file after a reinstall brings the map back. Nothing about them changes.
+  const byText = new Map<string, Entry>();
+  for (const e of await db.entries.filter((x) => !x.deletedAt).toArray()) byText.set(normaliseForMatch(e.body), e);
+  for (const r of rows) {
+    if (refs[r.ref] || !r.issues.includes('duplicate')) continue;
+    const e = byText.get(normaliseForMatch(r.text));
+    if (!e) continue;
+    refs[r.ref] = { id: e.id, revisionId: e.headRevisionId, date: e.originalDate };
+    // Its answered prompt went with the reinstall: put it back under the id the entry still points to.
+    if (r.prompt && e.promptId && !(await db.prompts.get(e.promptId)) && validDay(r.date)) {
+      await answeredPrompt(db, r.prompt, r.date, now, e.promptId);
+    }
+  }
+
   // The rest of the course: one prompt a day after what's already planned (PRM-1).
   const origin = `course ${stamp}`;
   const before = new Set((await db.prompts.toArray()).map((p) => p.id));
@@ -212,13 +227,22 @@ export async function applyHistory(db: JournalDB, file: HistoryFile, rows: Previ
   // Map, insights and echoes: same quote checks as Refresh with Claude, against these entries only.
   let analysis: ApplyReport | null = null;
   let runId: string | null = null;
-  if (entryIds.length) {
+  if (Object.keys(refs).length) {
     const saved = await db.meta.get(PENDING_KEY);
     const pending: PendingRequest = { id: newId(), createdAt: now, entries: refs, nodes: {}, mapSummary: '' };
     await db.meta.put({ key: PENDING_KEY, value: pending });
     try {
-      analysis = await applyReply(db, JSON.stringify({ map: file.map, insights: file.insights, echoes: file.echoes, prompts: [] }), now, HISTORY_LIMITS);
-      runId = (await db.analysisRuns.filter((r) => r.createdAt === now && Object.keys(r.entries).includes(entryIds[0]!)).first())?.id ?? null;
+      // Re-importing never doubles up: skip map ideas, insights and echoes Daybook already has.
+      const labels = new Set([...(await db.mapNodes.toArray()).map((n) => n.label), ...(await db.mapProposals.toArray()).map((p) => p.label ?? '')].map(norm));
+      const known = await db.insights.toArray();
+      const texts = new Set(known.map((i) => norm(i.text)));
+      const echoNames = new Set(known.map((i) => norm(i.echo?.name ?? '')));
+      const field = (o: unknown, k: string) => norm(String((o as Record<string, unknown> | null)?.[k] ?? ''));
+      const map = (file.map as unknown[]).filter((m) => field(m, 'action') !== 'add' || !labels.has(field(m, 'label')));
+      const insights = (file.insights as unknown[]).filter((i) => !texts.has(field(i, 'text')));
+      const echoes = (file.echoes as unknown[]).filter((e) => !echoNames.has(field(e, 'name')));
+      analysis = await applyReply(db, JSON.stringify({ map, insights, echoes, prompts: [] }), now, HISTORY_LIMITS);
+      runId = (await db.analysisRuns.filter((r) => r.createdAt === now && Object.keys(r.entries).includes(Object.values(refs)[0]!.id)).first())?.id ?? null;
     } finally {
       if (saved) await db.meta.put(saved);
       else await db.meta.delete(PENDING_KEY);
@@ -231,13 +255,13 @@ export async function applyHistory(db: JournalDB, file: HistoryFile, rows: Previ
 }
 
 /** A course prompt Joe already answered: reuse it if it's in the library, else add it as answered on that day. */
-async function answeredPrompt(db: JournalDB, text: string, day: string, now: number): Promise<{ id: string; created: boolean }> {
+async function answeredPrompt(db: JournalDB, text: string, day: string, now: number, id = newId()): Promise<{ id: string; created: boolean }> {
   const key = text.toLowerCase().replace(/\s+/g, ' ').trim();
   const found = await db.prompts.filter((p) => p.text.toLowerCase().replace(/\s+/g, ' ').trim() === key).first();
   if (found) return { id: found.id, created: false };
   const order = ((await db.prompts.orderBy('order').last())?.order ?? 0) + 1;
   const p: Prompt = {
-    id: newId(),
+    id,
     text: text.trim(),
     why: null,
     source: 'claude',
@@ -300,3 +324,7 @@ export function historyPromptText(today = localToday()): string {
 }
 
 const localToday = () => localDay(new Date());
+
+function norm(s: string): string {
+  return s.trim().toLowerCase().replace(/\s+/g, ' ');
+}

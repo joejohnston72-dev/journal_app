@@ -1,4 +1,5 @@
-import type { Entry, EntryKind, JournalDB, Revision } from './schema';
+import type { Entry, EntryKind, EntryStamp, JournalDB, Revision } from './schema';
+import { isoWeek } from '../lib/format';
 import { newId } from '../lib/id';
 import { notifyLocalChange } from '../sync/signal';
 import { isDividerLine } from '../lib/sessions';
@@ -52,6 +53,7 @@ export async function createEntry(db: JournalDB, init: NewEntry = {}, now = Date
     conflict: null,
   };
   await db.transaction('rw', db.entries, db.revisions, async () => {
+    entry.stamp = makeStamp(await nextEntryNumber(db), new Date(entry.originalDate));
     if (entry.body || entry.title) {
       const rev = newRevision(entry, null, deviceId, now);
       await db.revisions.add(rev);
@@ -212,4 +214,32 @@ async function findToday(db: JournalDB, kind: 'text' | 'quick', now: Date): Prom
       d.getDate() === now.getDate()
     );
   });
+}
+
+/** Next entry number: one more than every entry so far (bin included), never below a number already used. */
+export async function nextEntryNumber(db: JournalDB): Promise<number> {
+  let max = await db.entries.count();
+  await db.entries.each((e) => {
+    if (e.stamp && e.stamp.number > max) max = e.stamp.number;
+  });
+  return max + 1;
+}
+
+export function makeStamp(number: number, d: Date): EntryStamp {
+  const p = (n: number) => String(n).padStart(2, '0');
+  const w = isoWeek(d);
+  return {
+    number,
+    isoWeek: w.week,
+    isoYear: w.year,
+    weekday: d.toLocaleDateString('en-GB', { weekday: 'long' }),
+    day: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
+    year: d.getFullYear(),
+  };
+}
+
+/** For Today's tracker line: today's entry number if written, otherwise the number it will get. */
+export async function todaysEntryNumber(db: JournalDB, now = new Date()): Promise<number> {
+  const e = await findTodaysEntry(db, now);
+  return e?.stamp?.number ?? (e ? await db.entries.count() : await nextEntryNumber(db));
 }

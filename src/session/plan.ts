@@ -43,6 +43,11 @@ export function isLength(n: unknown): n is Length {
   return LENGTHS.includes(n as Length);
 }
 
+/** Stage bar for an untimed stage: eases toward full (about two-thirds at 10 min), never reaches it. */
+export function openEndedProgress(ms: number): number {
+  return 1 - Math.exp(-Math.max(0, ms) / 600_000);
+}
+
 /** The next stage, or null after Close. */
 export function nextStage(s: Stage): Stage | null {
   return STAGES[STAGES.indexOf(s) + 1] ?? null;
@@ -59,6 +64,33 @@ export function stageBar(current: Stage, progress = 0): BarSegment[] {
   const at = STAGES.indexOf(current);
   const p = Math.min(1, Math.max(0, progress));
   return STAGES.map((stage, i) => ({ stage, fill: i < at ? 1 : i === at ? p : 0 }));
+}
+
+/**
+ * Meditation length, chosen on the Meditate page (owner, 10 Dec 2026: writing
+ * takes as long as it takes, so Today no longer asks how long you've got).
+ * Presets from the brief (RIT-2).
+ */
+export const SIT_MINUTES = [5, 10, 15, 20, 30] as const;
+export type SitMinutes = (typeof SIT_MINUTES)[number];
+export const DEFAULT_SIT: SitMinutes = 10;
+const SIT_KEY = 'daybook.sitMinutes';
+
+export function savedSit(s: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): SitMinutes {
+  try {
+    const n = Number(s?.getItem(SIT_KEY));
+    return SIT_MINUTES.includes(n as SitMinutes) ? (n as SitMinutes) : DEFAULT_SIT;
+  } catch {
+    return DEFAULT_SIT;
+  }
+}
+
+export function saveSit(n: SitMinutes, s: Pick<Storage, 'setItem'> | undefined = globalThis.localStorage): void {
+  try {
+    s?.setItem(SIT_KEY, String(n));
+  } catch {
+    /* ignore */
+  }
 }
 
 const KEY = 'daybook.sessionLength';

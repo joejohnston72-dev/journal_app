@@ -5,12 +5,14 @@ import { Icon } from '../icons';
 import { findTodaysEntry } from '../../db/entries';
 import { skipPrompt } from '../../prompts/library';
 import { lighterPrompt } from '../../prompts/starter';
-import { nextStage, planFor, STAGE_LABEL, type Length, type Stage } from '../../session/plan';
+import { cleanPromptText } from '../../prompts/clean';
+import { nextStage, STAGE_LABEL, type Length, type Stage } from '../../session/plan';
 import { countWords, updateMorning } from '../../session/record';
 import { EntryEditor } from '../EntryEditor';
 import { Reflect } from '../Reflect';
 import { withTransition } from '../motion';
 import { CloseStage } from './CloseStage';
+import { openEndedProgress } from '../../session/plan';
 import { Meditate } from './Meditate';
 import { PromptStage, type ShownPrompt } from './PromptStage';
 import { PaperStage } from './PaperStage';
@@ -29,8 +31,7 @@ interface Props {
  * RIT-1 Session mode: full screen, no tab bar, five stages with the stage bar
  * that fills. Every stage can be skipped; nothing is lost by leaving.
  */
-export function SessionScreen({ sessionId, length, prompt: first, onExit }: Props) {
-  const plan = planFor(length);
+export function SessionScreen({ sessionId, prompt: first, onExit }: Props) {
   const [stage, setStageNow] = useState<Stage>('prompt');
   const [progress, setProgress] = useState(0);
   const [prompt, setPrompt] = useState(first);
@@ -80,7 +81,6 @@ export function SessionScreen({ sessionId, length, prompt: first, onExit }: Prop
       <div className="session" role="dialog" aria-label="Morning session: writing on paper">
         {head()}
         <PaperStage
-          minutes={plan.write}
           prompt={prompt.text}
           onProgress={setProgress}
           onDone={async (mins) => {
@@ -95,7 +95,6 @@ export function SessionScreen({ sessionId, length, prompt: first, onExit }: Prop
   if (stage === 'write') {
     return (
       <WriteStage
-        minutes={plan.write}
         render={(p, label) => (
           <EntryEditor
             entryId={entryId}
@@ -127,7 +126,7 @@ export function SessionScreen({ sessionId, length, prompt: first, onExit }: Prop
               prompt.id
                 ? async () => {
                     const p = await skipPrompt(db, prompt.id!);
-                    if (p) setPrompt({ id: p.id, text: p.text, why: p.why });
+                    if (p) setPrompt({ id: p.id, text: cleanPromptText(p.text), why: p.why });
                   }
                 : undefined
             }
@@ -155,7 +154,6 @@ export function SessionScreen({ sessionId, length, prompt: first, onExit }: Prop
         <>
           {head()}
           <Meditate
-            minutes={plan.sit}
             onProgress={setProgress}
             onDone={({ seconds, guided }) => {
               setSitSeconds(seconds);
@@ -182,12 +180,16 @@ export function SessionScreen({ sessionId, length, prompt: first, onExit }: Prop
   );
 }
 
-/** The Write stage's bar fills over the planned minutes; writing on past it is fine. */
-function WriteStage({ minutes, render }: { minutes: number; render: (progress: number, label: string) => ReactNode }) {
+/**
+ * Write takes as long as it takes (owner, 10 Dec 2026): no target. The bar
+ * creeps toward full and never quite gets there; the label counts up.
+ */
+function WriteStage({ render }: { render: (progress: number, label: string) => ReactNode }) {
   const [startedAt] = useState(Date.now());
   const now = useNow(1000);
-  const mins = Math.floor((now - startedAt) / 60_000);
-  return <>{render(Math.min(1, (now - startedAt) / (minutes * 60_000)), `Write · ${Math.min(mins, minutes)} of ${minutes} min`)}</>;
+  const ms = now - startedAt;
+  const mins = Math.floor(ms / 60_000);
+  return <>{render(openEndedProgress(ms), mins ? `Write · ${mins} min` : 'Write')}</>;
 }
 
 /** "Not backed up" is the cloud with a slash (UX-4); a plain cloud once the server has it. */

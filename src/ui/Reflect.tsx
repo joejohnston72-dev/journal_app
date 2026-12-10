@@ -1,3 +1,4 @@
+import { cleanPromptText } from '../prompts/clean';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
@@ -50,7 +51,7 @@ export function Reflect({ entryId, promptId, onDone, sessionId }: Props) {
           {prompt && (
             <>
               <p className="eyebrow">The prompt</p>
-              <p className="muted">{prompt.text}</p>
+              <p className="muted">{cleanPromptText(prompt.text)}</p>
               <PromptFeedback prompt={prompt} />
             </>
           )}

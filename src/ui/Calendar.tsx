@@ -1,3 +1,4 @@
+import { cleanPromptText } from '../prompts/clean';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Prompt } from '../db/schema';
@@ -106,7 +107,7 @@ export function Calendar({ onOpen, onWriteToday }: Props) {
           const p = data?.prompts.get(day);
           const movable = canMove(p, today);
           const written = data?.written.has(day);
-          const label = `${new Date(day + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${written ? ', written' : ''}${p ? `, prompt: ${p.text}` : ''}`;
+          const label = `${new Date(day + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${written ? ', written' : ''}${p ? `, prompt: ${cleanPromptText(p.text)}` : ''}`;
           return (
             <button
               key={day}
@@ -152,7 +153,7 @@ export function Calendar({ onOpen, onWriteToday }: Props) {
           {new Date(selected + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
           {sel && ` · ${sel.status === 'queued' ? 'planned' : sel.status === 'answered' ? 'answered' : 'shown'}`}
         </p>
-        <p className="prompt-text">{sel ? sel.text : selected === today ? fallbackPrompt() : selected < today ? 'No prompt this day.' : 'No prompt planned yet.'}</p>
+        <p className="prompt-text">{sel ? cleanPromptText(sel.text) : selected === today ? fallbackPrompt() : selected < today ? 'No prompt this day.' : 'No prompt planned yet.'}</p>
         <div className="row">
           {canMove(sel, today) && (
             <button className="btn small" onClick={() => setMoving(sel)}>

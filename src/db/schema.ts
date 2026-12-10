@@ -42,6 +42,21 @@ export interface Entry {
   /** 1 = has changes the server has not confirmed ("not backed up"). */
   dirty: 0 | 1;
   conflict: Conflict | null;
+  /** Entry tracker, set once when the entry is created. Unindexed: no schema change. Older entries have none. */
+  stamp?: EntryStamp;
+}
+
+/** Entry number, ISO week and date, kept with each entry (owner, 10 Dec 2026). */
+export interface EntryStamp {
+  /** 1 = first entry ever; counts every entry, bin included, so numbers never shift. */
+  number: number;
+  isoWeek: number;
+  isoYear: number;
+  /** e.g. "Thursday". */
+  weekday: string;
+  /** Local day, YYYY-MM-DD. */
+  day: string;
+  year: number;
 }
 
 export interface Revision {

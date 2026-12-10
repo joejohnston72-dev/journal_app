@@ -4,8 +4,10 @@
  * returns a daybook-history file the app previews and imports. Bump the version
  * when the wording changes. {{TODAY}} is filled in by historyPromptText().
  * h2 (9 Dec 2026, owner asked): bigger map, more insights and echoes for years of writing.
+ * h3 (10 Dec 2026, owner asked): course prompts come as the question only, with no
+ * category labels, day numbers or steps. One prompt a day, not tracked by type.
  */
-export const HISTORY_PROMPT_VERSION = 'h2';
+export const HISTORY_PROMPT_VERSION = 'h3';
 
 export const HISTORY_INSTRUCTIONS = `I'm moving my journal into my journal app, Daybook, and I need your help to build one import file (Daybook history prompt ${HISTORY_PROMPT_VERSION}). Today is {{TODAY}}.
 
@@ -17,7 +19,7 @@ What I'm giving you:
 What to gather:
 1. Journal entries. Split my note at each dated subheader. Each day becomes one entry with that date. Copy the text under the subheader exactly, word for word, with my spelling, line breaks and mistakes. Do not summarise, tidy or correct anything. Leave the date subheader itself out of the text. If a date is unclear (for example 03/04 could be March or April, or there's no year), stop and ask me before you go on.
 2. My therapy and personal-development chats with you. Use your search of our past chats to find them. List the ones you found by title and date, and ask me which to include before you use them. For each chat I pick, make one entry dated the day of the chat, with source "therapy". It must contain only my own messages from that chat, copied word for word, in order, separated by a blank line. Never put your replies in an entry.
-3. My prompt course. Find the course of journal prompts you've been giving me in our chats. For each journal entry that answers one of the course's prompts, put that prompt's exact wording in "prompt". Then list every course prompt I haven't done yet in "course", in the course's order, one per day starting tomorrow, each with a one-line "why" and a "followUp" question (under 20 words, no advice) that I'll see after I've written.
+3. My prompt course. Find the course of journal prompts you've been giving me in our chats. For each journal entry that answers one of the course's prompts, put that prompt's exact wording in "prompt". Then list every course prompt I haven't done yet in "course", in the course's order, one per day starting tomorrow, each with a one-line "why" and a "followUp" question (under 20 words, no advice) that I'll see after I've written. In "course", give each prompt as the question only: leave out any category label (such as "Philosophy:" or "Personal:"), day number, and steps like "1. Answer the question". I don't track prompts by type; it's just one prompt a day.
 4. Map of me. Propose up to 60 nodes per file (or part), as many as my writing truly supports, with no padding: theme, value, belief, goal, question, idea (an original idea of mine), pattern, framework (a thinker or theory my words echo), or person (only if I named them). Give each node every strong quote you find (up to 5), across different years where you can. Each needs at least one quote.
 5. Insights. Up to 25 short observations per file across the years: recurring patterns, shifts over time, questions I keep circling, ideas worth keeping. Plain, warm, no advice. Each needs at least one quote.
 6. Echoes. Up to 8, only when you're confident, with 2–3 real sources and working URLs. Never invent a source.

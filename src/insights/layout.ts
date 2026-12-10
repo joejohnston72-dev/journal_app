@@ -97,115 +97,109 @@ export function layoutGraph(nodes: LayoutNode[], edges: [string, string][], size
 
 // ---------- Clustered map (MAP-1): readable at 60+ nodes ----------
 
-const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
 export interface WeightedNode extends LayoutNode {
   /** Bigger = more evidence. Heaviest sit in the middle of their cluster. */
   weight: number;
 }
-export interface Pill extends Point {
+export interface Bubble extends Point {
   id: string;
-  w: number;
-  h: number;
-}
-
-/** Rough width of a label in the map's 13px UI font. */
-export const pillWidth = (label: string) => Math.round(Math.min(label.length, 26) * 6.9 + 26);
-
-/**
- * One cluster up close: every node as a labelled pill, spread from a spiral
- * and nudged apart until no two pills touch. Deterministic. Width is fixed;
- * the height grows to fit.
- */
-export function pillLayout(nodes: (WeightedNode & { label: string })[], width = 360, steps = 300): { pills: Pill[]; height: number } {
-  const h = 30;
-  const gap = 8;
-  const sorted = [...nodes].sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id));
-  const pills: Pill[] = sorted.map((n, k) => {
-    const w = Math.min(width - 16, pillWidth(n.label));
-    const rr = 30 * Math.sqrt(k);
-    const a = k * GOLDEN;
-    return { id: n.id, w, h, x: Math.cos(a) * rr * 1.4, y: Math.sin(a) * rr * 0.8 };
-  });
-  const clampX = (p: Pill) => (p.x = Math.max(-width / 2 + p.w / 2 + 8, Math.min(width / 2 - p.w / 2 - 8, p.x)));
-  for (let s = 0; s < steps; s++) {
-    let moved = false;
-    for (let i = 0; i < pills.length; i++) {
-      for (let j = i + 1; j < pills.length; j++) {
-        const a = pills[i]!;
-        const b = pills[j]!;
-        const ox = (a.w + b.w) / 2 + gap - Math.abs(a.x - b.x);
-        const oy = (a.h + b.h) / 2 + gap - Math.abs(a.y - b.y);
-        if (ox <= 0 || oy <= 0) continue;
-        moved = true;
-        // Push apart along the cheaper axis; vertical is preferred on a narrow phone.
-        if (ox < oy * 0.6) {
-          const d = (ox / 2) * (a.x <= b.x ? -1 : 1);
-          a.x += d;
-          b.x -= d;
-        } else {
-          const d = (oy / 2) * (a.y < b.y || (a.y === b.y && i < j) ? -1 : 1);
-          a.y += d;
-          b.y -= d;
-        }
-      }
-    }
-    pills.forEach(clampX);
-    if (!moved) break;
-  }
-  const minY = Math.min(...pills.map((p) => p.y - p.h / 2), 0);
-  const maxY = Math.max(...pills.map((p) => p.y + p.h / 2), 0);
-  const pad = 16;
-  for (const p of pills) {
-    p.x += width / 2;
-    p.y += pad - minY;
-  }
-  return { pills, height: Math.round(maxY - minY + pad * 2) };
-}
-
-export interface Island {
   group: string;
-  /** Top-left corner and size, in world units. */
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  pills: Pill[];
+  r: number;
 }
 
+/** Bubble size from how often a thing comes up: area grows with mentions, so a big issue looks big. */
+export const bubbleRadius = (mentions: number) => Math.round(30 + 14 * Math.sqrt(Math.max(0, mentions)));
+
 /**
- * The whole map as one world (MAP-1): each type is an island of labelled
- * pills (no two ever touch), and the islands sit in a grid whose shape suits
- * the screen. The screen zooms and pans over this; nothing is re-laid out.
+ * The bubble map (MAP-1): one bubble per thing, sized by mentions, coloured
+ * by type. Each type starts in its own slice of the circle and the biggest
+ * start nearest the middle; then bubbles are nudged apart until none touch.
+ * Deterministic: the same map always lands in the same place.
  */
-export function worldLayout(
-  nodes: (WeightedNode & { label: string })[],
-  groupOrder: string[],
-  aspect = 0.6,
-  islandWidth = 300,
-): { islands: Island[]; width: number; height: number } {
+export function bubbleLayout(nodes: WeightedNode[], groupOrder: string[], steps = 500): { bubbles: Bubble[]; width: number; height: number } {
   const groups = groupOrder.filter((g) => nodes.some((n) => n.group === g));
-  const built = groups.map((group) => ({ group, ...pillLayout(nodes.filter((n) => n.group === group), islandWidth) }));
-  const gapX = 40;
-  const gapY = 70; // room for each island's name
-  let best: { islands: Island[]; width: number; height: number; score: number } | null = null;
-  for (let cols = 1; cols <= Math.max(1, Math.min(4, built.length)); cols++) {
-    const islands: Island[] = [];
-    let y = gapY;
-    for (let row = 0; row * cols < built.length; row++) {
-      const items = built.slice(row * cols, row * cols + cols);
-      const rowH = Math.max(...items.map((b) => b.height));
-      items.forEach((b, i) => {
-        const x = gapX / 2 + i * (islandWidth + gapX);
-        islands.push({ group: b.group, x, y, w: islandWidth, h: b.height, pills: b.pills.map((p) => ({ ...p, x: p.x + x, y: p.y + y })) });
-      });
-      y += rowH + gapY;
+  const gap = 6;
+  const bubbles: Bubble[] = [];
+  groups.forEach((group, gi) => {
+    const of = nodes.filter((n) => n.group === group).sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id));
+    of.forEach((n, k) => {
+      const a = ((gi + 0.5 + (seed(n.id) - 0.5) * 0.7) / groups.length) * Math.PI * 2;
+      const d = 60 + k * 55;
+      bubbles.push({ id: n.id, group, r: bubbleRadius(n.weight), x: Math.cos(a) * d, y: Math.sin(a) * d });
+    });
+  });
+  if (!bubbles.length) return { bubbles, width: 200, height: 200 };
+  for (let s = 0; s < steps; s++) {
+    const pull = 0.04 * (1 - s / steps);
+    const mid = new Map<string, { x: number; y: number; n: number }>();
+    for (const b of bubbles) {
+      const m = mid.get(b.group) ?? { x: 0, y: 0, n: 0 };
+      m.x += b.x;
+      m.y += b.y;
+      m.n++;
+      mid.set(b.group, m);
     }
-    const width = Math.min(cols, built.length) * (islandWidth + gapX);
-    const height = y - gapY / 2;
-    // The zoom at which the whole world fits a screen of this aspect (w / h).
-    const score = Math.min(aspect / width, 1 / height);
-    if (!best || score > best.score) best = { islands, width, height, score };
+    for (const b of bubbles) {
+      // Towards the middle, and towards the rest of its type, so types stay together.
+      const m = mid.get(b.group)!;
+      b.x += -b.x * pull + (m.x / m.n - b.x) * pull * 1.5;
+      b.y += -b.y * pull + (m.y / m.n - b.y) * pull * 1.5;
+    }
+    for (let pass = 0; pass < 2; pass++)
+      for (let i = 0; i < bubbles.length; i++)
+        for (let j = i + 1; j < bubbles.length; j++) {
+          const a = bubbles[i]!;
+          const b = bubbles[j]!;
+          let dx = b.x - a.x;
+          let dy = b.y - a.y;
+          let d = Math.hypot(dx, dy);
+          const want = a.r + b.r + gap;
+          if (d >= want) continue;
+          if (d < 0.01) {
+            dx = 1;
+            dy = (i % 3) - 1;
+            d = Math.hypot(dx, dy);
+          }
+          // Lighter bubbles give way more, so big issues stay central.
+          const share = b.r / (a.r + b.r);
+          const push = want - d;
+          a.x -= (dx / d) * push * (1 - share);
+          a.y -= (dy / d) * push * (1 - share);
+          b.x += (dx / d) * push * share;
+          b.y += (dy / d) * push * share;
+        }
   }
-  return best ? { islands: best.islands, width: best.width, height: best.height } : { islands: [], width: islandWidth, height: 200 };
+  const pad = 24;
+  const minX = Math.min(...bubbles.map((b) => b.x - b.r)) - pad;
+  const minY = Math.min(...bubbles.map((b) => b.y - b.r)) - pad;
+  const maxX = Math.max(...bubbles.map((b) => b.x + b.r)) + pad;
+  const maxY = Math.max(...bubbles.map((b) => b.y + b.r)) + pad;
+  for (const b of bubbles) {
+    b.x -= minX;
+    b.y -= minY;
+  }
+  return { bubbles, width: maxX - minX, height: maxY - minY };
+}
+
+/** A bubble's label: font size and up to three lines that fit inside it. */
+export function bubbleLabel(label: string, r: number): { size: number; lines: string[] } {
+  const size = Math.round(Math.min(26, Math.max(11, r / 2.6)));
+  const maxChars = Math.max(4, Math.floor((r * 1.7) / (size * 0.56)));
+  const lines: string[] = [];
+  let line = '';
+  for (const word of label.split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (next.length <= maxChars) line = next;
+    else {
+      if (line) lines.push(line);
+      line = word.length > maxChars ? `${word.slice(0, maxChars - 1)}…` : word;
+    }
+  }
+  if (line) lines.push(line);
+  if (lines.length > 3) {
+    lines.length = 3;
+    lines[2] = `${lines[2]!.slice(0, maxChars - 1)}…`;
+  }
+  return { size, lines };
 }

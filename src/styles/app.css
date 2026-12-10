@@ -852,15 +852,6 @@ p {
   gap: var(--s1);
   margin-left: calc(-1 * var(--s3));
 }
-.map-hint {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + var(--s5));
-  text-align: center;
-  margin: 0;
-  pointer-events: none;
-}
 .map-fit {
   position: absolute;
   right: var(--s4);
@@ -869,46 +860,63 @@ p {
   border: 1px solid var(--line);
 }
 
-.map-island {
-  fill: color-mix(in srgb, var(--node) 6%, transparent);
-  stroke: color-mix(in srgb, var(--node) 22%, transparent);
-  stroke-width: 1;
-  transition: opacity var(--dur) var(--ease);
-}
-.map-island-name {
-  fill: var(--node);
-  font: 600 13px var(--font-ui);
-  letter-spacing: 0.02em;
-  paint-order: stroke;
-  stroke: var(--bg);
-  stroke-width: 4px;
-  cursor: pointer;
-}
-.map-pill {
+.map-bubble {
   cursor: pointer;
   transition: opacity var(--dur) var(--ease);
 }
-.map-pill rect {
-  fill: color-mix(in srgb, var(--node) 22%, var(--surface));
+.map-bubble circle {
+  fill: color-mix(in srgb, var(--node) 30%, var(--surface));
   stroke: var(--node);
-  stroke-width: 1.2;
+  stroke-width: 1.5;
 }
-.map-pill.selected rect {
-  stroke-width: 3;
-  fill: color-mix(in srgb, var(--node) 40%, var(--surface));
+.map-bubble.selected circle {
+  stroke-width: 4;
+  fill: color-mix(in srgb, var(--node) 50%, var(--surface));
 }
-.map-pill text {
+.map-bubble text {
   fill: var(--text);
-  font: 13px var(--font-ui);
+  font-family: var(--font-ui);
   pointer-events: none;
 }
-.map-pill:focus,
-.map-pill:focus-visible {
+.map-bubble:focus,
+.map-bubble:focus-visible {
   outline: none;
 }
-.map-pill:focus-visible rect {
+.map-bubble:focus-visible circle {
   stroke: var(--focus);
-  stroke-width: 3;
+  stroke-width: 4;
+}
+.map-legend {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + var(--s4));
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0 var(--s3);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s1);
+  list-style: none;
+}
+.map-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  color: var(--text-soft);
+  font: inherit;
+  cursor: pointer;
+}
+.map-legend .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--node);
 }
 
 .map-focus {

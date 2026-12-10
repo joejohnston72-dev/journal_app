@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Insight, type MapNode, type MapProposal, type NodeType } from '../db/schema';
 import { shortDate } from '../lib/format';
@@ -19,7 +19,7 @@ import {
   typeLabel,
   unlinkNodes,
 } from '../insights/map';
-import { layoutGraph, type Point } from '../insights/layout';
+import { MapCanvas } from './MapCanvas';
 
 interface Props {
   onOpenEntry: (entryId: string) => void;
@@ -27,18 +27,79 @@ interface Props {
   onRefresh: () => void;
 }
 
-/** Map tab (MAP-1..5, LOOP-1, PROG-4): the loop, the inbox, the map, what's emerged. */
+/**
+ * Map tab (MAP-1..5, LOOP-1, PROG-4). The map is the screen: full height,
+ * zoom and move it, tap a thing to focus it and see what's emerged around it.
+ * The List view holds everything as text, with suggestions and Claude.
+ */
 export function MapScreen({ onOpenEntry, onRefresh }: Props) {
   const nodes = useLiveQuery(() => db.mapNodes.toArray(), []);
+  const pendingCount = useLiveQuery(() => db.mapProposals.where('status').equals('pending').count(), []);
+  const waitingReply = useLiveQuery(async () => !!(await getPendingRequest(db)), []);
   const [view, setView] = useState<'graph' | 'list'>('graph');
-  const [selected, setSelected] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [sheetH, setSheetH] = useState(0);
   if (!nodes) return <main className="screen" />;
   const active = nodes.filter((n) => n.status === 'active');
-  const node = selected ? nodes.find((n) => n.id === selected) : undefined;
+  const focusNode = focused ? active.find((n) => n.id === focused) : undefined;
+  const editNode = editing ? nodes.find((n) => n.id === editing) : undefined;
+  const sheet = editNode && (
+    <NodeSheet node={editNode} all={nodes} onClose={() => setEditing(null)} onSelect={setEditing} onOpenEntry={onOpenEntry} />
+  );
+  const switcher = (
+    <div className="segmented map-view-switch" role="tablist" aria-label="Map view">
+      <button role="tab" aria-selected={view === 'graph'} onClick={() => setView('graph')}>
+        Map
+      </button>
+      <button role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>
+        List
+      </button>
+    </div>
+  );
+
+  if (view === 'graph' && active.length > 0)
+    return (
+      <main className="map-full">
+        <MapCanvas nodes={active} selected={focusNode?.id ?? null} onSelect={setFocused} sheetHeight={focusNode ? sheetH : 0} />
+        <header className="map-top">
+          <div className="map-top-row">
+            <h1>Your map</h1>
+            {switcher}
+          </div>
+          <div className="map-top-row small">
+            <button className="btn btn-quiet small" onClick={onRefresh}>
+              {waitingReply ? 'Bring Claude’s reply back' : 'Refresh with Claude'}
+            </button>
+            {!!pendingCount && (
+              <button className="btn btn-quiet small" onClick={() => setView('list')}>
+                {pendingCount} {pendingCount === 1 ? 'suggestion' : 'suggestions'} to look at
+              </button>
+            )}
+          </div>
+        </header>
+        {focusNode && (
+          <NodeFocus
+            key={focusNode.id}
+            node={focusNode}
+            all={nodes}
+            onClose={() => setFocused(null)}
+            onFocus={setFocused}
+            onEdit={() => setEditing(focusNode.id)}
+            onOpenEntry={onOpenEntry}
+            onHeight={setSheetH}
+          />
+        )}
+        {sheet}
+      </main>
+    );
 
   return (
     <main className="screen">
-      <h1>Your map</h1>
+      <div className="map-top-row">
+        <h1>Your map</h1>
+        {active.length > 0 && switcher}
+      </div>
       <LoopCard onRefresh={onRefresh} />
       <Inbox nodes={nodes} />
       {active.length === 0 ? (
@@ -47,23 +108,106 @@ export function MapScreen({ onOpenEntry, onRefresh }: Props) {
           notices. You decide what stays.
         </p>
       ) : (
-        <>
-          <div className="segmented map-view-switch" role="tablist" aria-label="Map view">
-            <button role="tab" aria-selected={view === 'graph'} onClick={() => setView('graph')}>
-              Map
-            </button>
-            <button role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>
-              List
-            </button>
-          </div>
-          {view === 'graph' ? <MapGraph nodes={active} selected={selected} onSelect={setSelected} /> : <MapList nodes={active} onSelect={setSelected} />}
-        </>
+        <MapList nodes={active} onSelect={setEditing} />
       )}
       <AddNode />
-      <Emerged onOpenEntry={onOpenEntry} onSelectNode={setSelected} />
-      <Retired nodes={nodes.filter((n) => n.status === 'retired')} onSelect={setSelected} />
-      {node && <NodeSheet node={node} all={nodes} onClose={() => setSelected(null)} onSelect={setSelected} onOpenEntry={onOpenEntry} />}
+      <Emerged onOpenEntry={onOpenEntry} onSelectNode={(id) => (setView('graph'), setFocused(id))} />
+      <Retired nodes={nodes.filter((n) => n.status === 'retired')} onSelect={setEditing} />
+      {sheet}
     </main>
+  );
+}
+
+// ---------- Focus card (MAP-1, MAP-3, MAP-5): one thing, and what's emerged around it ----------
+
+function NodeFocus({
+  node,
+  all,
+  onClose,
+  onFocus,
+  onEdit,
+  onOpenEntry,
+  onHeight,
+}: {
+  node: MapNode;
+  all: MapNode[];
+  onClose: () => void;
+  onFocus: (id: string) => void;
+  onEdit: () => void;
+  onOpenEntry: (id: string) => void;
+  onHeight: (h: number) => void;
+}) {
+  const insights = useLiveQuery(
+    async () => (await db.insights.orderBy('createdAt').reverse().toArray()).filter((i) => i.status !== 'dismissed' && i.nodeIds.includes(node.id)),
+    [node.id],
+  );
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => onHeight(el.getBoundingClientRect().height + 110);
+    read();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(read) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [onHeight]);
+  const byId = new Map(all.map((n) => [n.id, n]));
+  const conf = confidence(node);
+  const links = node.links.map((l) => byId.get(l)).filter((n): n is MapNode => !!n && n.status === 'active');
+  const quotes = [...node.evidence].sort((a, b) => b.date.localeCompare(a.date));
+
+  return (
+    <section ref={ref} className={`map-focus t-${node.type}`} aria-label={node.label}>
+      <div className="map-focus-head">
+        <p className="eyebrow">
+          <span className="dot" /> {typeLabel(node.type)} · {conf > 0.75 ? 'strong' : conf > 0.45 ? 'growing' : 'faint'}
+        </p>
+        <button className="btn btn-quiet small" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <p className="list-title">{node.label}</p>
+      {node.note && <p className="small">{node.note}</p>}
+      <div className="map-focus-body">
+        {!!insights?.length && (
+          <>
+            <h2>What’s emerged</h2>
+            {insights.map((i) => (
+              <div key={i.id} className="map-focus-insight">
+                <p className="eyebrow">{i.kind === 'echo' ? 'Echo' : KIND_LABEL[i.kind]}</p>
+                <p className="small">{i.kind === 'echo' && i.echo ? `${i.echo.name}: ${i.echo.summary}` : i.text}</p>
+              </div>
+            ))}
+          </>
+        )}
+        <h2>In your words</h2>
+        {quotes.length === 0 && <p className="muted small">You added this yourself.</p>}
+        {quotes.slice(0, 3).map((e, i) => (
+          <blockquote key={i} className="quote small">
+            “{e.quote}”
+            <button className="link small" onClick={() => onOpenEntry(e.entryId)}>
+              {shortDate(e.date)}
+            </button>
+          </blockquote>
+        ))}
+        {quotes.length > 3 && <p className="muted small">And {quotes.length - 3} more in Details.</p>}
+        {links.length > 0 && (
+          <>
+            <h2>Connected to</h2>
+            <div className="row">
+              {links.map((n) => (
+                <button key={n.id} className={`chip link small t-${n.type}`} onClick={() => onFocus(n.id)}>
+                  {n.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+      <button className="btn small" onClick={onEdit}>
+        Details and changes
+      </button>
+    </section>
   );
 }
 
@@ -171,103 +315,7 @@ export function Inbox({ nodes }: { nodes: MapNode[] }) {
   );
 }
 
-// ---------- Graph ----------
-
-const SIZE = 420;
-
-function MapGraph({ nodes, selected, onSelect }: { nodes: MapNode[]; selected: string | null; onSelect: (id: string) => void }) {
-  const ids = nodes.map((n) => `${n.id}:${n.links.join(',')}`).join('|');
-  const base = useMemo(() => {
-    const edges: [string, string][] = [];
-    const set = new Set(nodes.map((n) => n.id));
-    for (const n of nodes) for (const l of n.links) if (set.has(l) && n.id < l) edges.push([n.id, l]);
-    return { pos: layoutGraph(nodes.map((n) => ({ id: n.id, group: n.type })), edges, SIZE), edges };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids]);
-  const [moved, setMoved] = useState<Record<string, Point>>({});
-  const drag = useRef<{ id: string; dx: number; dy: number; moved: boolean } | null>(null);
-  const svg = useRef<SVGSVGElement>(null);
-  const at = (id: string) => moved[id] ?? base.pos.get(id)!;
-
-  const toSvg = (e: React.PointerEvent) => {
-    const r = svg.current!.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * SIZE, y: ((e.clientY - r.top) / r.height) * SIZE };
-  };
-  const neighbours = new Set(selected ? [selected, ...(nodes.find((n) => n.id === selected)?.links ?? [])] : []);
-  const now = Date.now();
-
-  return (
-    <div className="map-graph">
-      <svg
-        ref={svg}
-        viewBox={`0 0 ${SIZE} ${SIZE}`}
-        role="img"
-        aria-label={`Mind map with ${nodes.length} nodes. Use the List view to browse them by type.`}
-        onPointerMove={(e) => {
-          const d = drag.current;
-          if (!d) return;
-          const p = toSvg(e);
-          d.moved = true;
-          setMoved((m) => ({ ...m, [d.id]: { x: Math.min(SIZE - 10, Math.max(10, p.x - d.dx)), y: Math.min(SIZE - 10, Math.max(10, p.y - d.dy)) } }));
-        }}
-        onPointerUp={() => {
-          const d = drag.current;
-          drag.current = null;
-          if (d && !d.moved) onSelect(d.id);
-        }}
-        onPointerLeave={() => (drag.current = null)}
-      >
-        {base.edges.map(([a, b]) => {
-          const pa = at(a);
-          const pb = at(b);
-          const lit = !selected || (neighbours.has(a) && neighbours.has(b));
-          return <line key={`${a}-${b}`} x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} className="map-edge" style={{ opacity: lit ? 0.6 : 0.12 }} />;
-        })}
-        {nodes.map((n) => {
-          const p = at(n.id);
-          const conf = confidence(n, now);
-          const r = 9 + Math.min(9, n.evidence.length * 1.5);
-          const lit = !selected || neighbours.has(n.id);
-          return (
-            <g
-              key={n.id}
-              className={`map-node t-${n.type}`}
-              transform={`translate(${p.x} ${p.y})`}
-              style={{ opacity: lit ? 0.35 + conf * 0.65 : 0.15 }}
-              tabIndex={0}
-              role="button"
-              aria-label={`${typeLabel(n.type)}: ${n.label}`}
-              onPointerDown={(e) => {
-                try {
-                  svg.current?.setPointerCapture(e.pointerId);
-                } catch {
-                  /* synthetic or already-released pointer: dragging still works without capture */
-                }
-                const q = toSvg(e);
-                drag.current = { id: n.id, dx: q.x - p.x, dy: q.y - p.y, moved: false };
-              }}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(n.id)}
-            >
-              <circle r={r} className={selected === n.id ? 'selected' : undefined} />
-              <text y={r + 17} textAnchor="middle">
-                {n.label.length > 20 ? `${n.label.slice(0, 19)}…` : n.label}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-      <ul className="map-legend small" aria-hidden="true">
-        {NODE_TYPES.filter((t) => nodes.some((n) => n.type === t.type)).map((t) => (
-          <li key={t.type} className={`t-${t.type}`}>
-            <span className="dot" />
-            {t.plural}
-          </li>
-        ))}
-      </ul>
-      <p className="muted small">Tap a node to see where it came from. Drag to tidy. Brighter means more recent evidence.</p>
-    </div>
-  );
-}
+// ---------- List ----------
 
 function MapList({ nodes, onSelect }: { nodes: MapNode[]; onSelect: (id: string) => void }) {
   return (

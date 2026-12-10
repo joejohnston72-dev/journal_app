@@ -1333,7 +1333,8 @@ html[data-nav='down']::view-transition-old(sheet) {
 }
 .serif-field {
   font-family: var(--font-write);
-  font-size: var(--text-lg);
+  /* 16px: smaller, and the least iPhone allows before it zooms in on tap (owner, 10 Dec 2026). */
+  font-size: var(--text-md);
 }
 
 /* Write in a session (Showcase 1, screen 5) */
@@ -1924,4 +1925,14 @@ html[data-holding] * {
 }
 .today .hold-button {
   font-size: clamp(0.95rem, 2vh, var(--text-lg));
+}
+/* Sit length chips under the circle on Meditate (owner, 10 Dec 2026). */
+.meditate .length-chips {
+  margin: 0 auto;
+  width: max-content;
+  max-width: 100%;
+}
+.meditate .length-chips button {
+  min-width: 48px;
+  padding: 0 var(--s2);
 }

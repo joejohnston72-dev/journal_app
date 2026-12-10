@@ -3,15 +3,18 @@ import { bellsBetween, clock, newSit, pause, remainingMs, resume, satMs, start, 
 import { strike, unlockAudio } from '../../session/bell';
 import { keepScreenOn } from '../../session/wakeLock';
 import { useNow } from './useNow';
+import { SIT_MINUTES, saveSit, savedSit, type SitMinutes } from '../../session/plan';
 
 const SETTLE_SECONDS = 15;
+const makeSit = (m: number) => newSit(m, { settleSeconds: SETTLE_SECONDS, intervalMinutes: m >= 10 ? 5 : 0 });
 
 /**
  * RIT-2 Meditate: an unguided timer with bowl bells and the screen kept on.
  * Time comes from the clock, so the sit is right even if the phone sleeps.
  */
-export function Meditate({ minutes, onProgress, onDone }: { minutes: number; onProgress: (p: number) => void; onDone: (r: { seconds: number; guided: boolean }) => void }) {
-  const [sit, setSit] = useState<Sit>(() => newSit(minutes, { settleSeconds: SETTLE_SECONDS, intervalMinutes: minutes >= 10 ? 5 : 0 }));
+export function Meditate({ onProgress, onDone }: { onProgress: (p: number) => void; onDone: (r: { seconds: number; guided: boolean }) => void }) {
+  const [minutes, setMinutes] = useState<SitMinutes>(() => savedSit());
+  const [sit, setSit] = useState<Sit>(() => makeSit(minutes));
   const prev = useRef({ sit, at: Date.now() });
   const now = useNow(250);
 
@@ -53,6 +56,26 @@ export function Meditate({ minutes, onProgress, onDone }: { minutes: number; onP
           {sit.state === 'paused' ? 'Paused · tap to go on' : `of ${minutes} min${sit.intervalMs ? ` · bell every ${sit.intervalMs / 60_000} min` : ''}`}
         </span>
       </button>
+      {sit.state === 'idle' && (
+        <div className="length-chips" role="radiogroup" aria-label="How long to sit?">
+          {SIT_MINUTES.map((n) => (
+            <button
+              key={n}
+              type="button"
+              role="radio"
+              aria-checked={n === minutes}
+              onClick={() => {
+                setMinutes(n);
+                saveSit(n);
+                setSit(makeSit(n));
+              }}
+            >
+              {n}
+              <span className="length-unit"> min</span>
+            </button>
+          ))}
+        </div>
+      )}
       <p className="sit-hint">{sit.state === 'idle' ? 'Tap the circle or Begin' : sit.state === 'paused' ? 'Paused' : sitting ? 'Tap the circle to pause' : '\u00a0'}</p>
       </div>
       <div className="stage-foot">

@@ -9,7 +9,7 @@ import { isGentleReturn, todaysIntention } from '../session/record';
 import { lighterPrompt } from '../prompts/starter';
 import { DotArc } from './DotArc';
 import { HoldToBegin, type IrisOrigin } from './HoldToBegin';
-import { LENGTHS, savedLength, saveLength, type Length } from '../session/plan';
+import { savedLength, type Length } from '../session/plan';
 import { loopStatus, refreshLine, type LoopStatus } from '../insights/due';
 import { Icon } from './icons';
 import { fallbackPrompt, localDay, ratePrompt, skipPrompt, todaysPrompt } from '../prompts/library';
@@ -27,7 +27,6 @@ export function Today({ onRefresh, onSettings, onBegin }: Props) {
   const now = new Date();
   const day = localDay(now);
   const [servedId, setServedId] = useState<string | null | undefined>(undefined);
-  const [length, setLength] = useState<Length>(() => savedLength());
   const [notice] = useState(() => sessionStorage.getItem('importNotice'));
   useEffect(() => sessionStorage.removeItem('importNotice'), []);
 
@@ -42,10 +41,6 @@ export function Today({ onRefresh, onSettings, onBegin }: Props) {
   // Gentle return: after a few days away, a light prompt and a short session. No counts, anywhere.
   const entryNo = useLiveQuery(() => todaysEntryNumber(db, new Date()), [day]);
   const gentle = useLiveQuery(async () => isGentleReturn(await writtenDays(db), day), [day]);
-  const [chosen, setChosen] = useState(false);
-  useEffect(() => {
-    if (gentle && !chosen) setLength(10);
-  }, [gentle, chosen]);
 
   if (servedId === undefined) return <main className="screen" />;
   const text = gentle ? lighterPrompt(now) : cleanPromptText(served?.text ?? fallbackPrompt(now));
@@ -74,12 +69,8 @@ export function Today({ onRefresh, onSettings, onBegin }: Props) {
         {!gentle && served?.why && <p className="letter-why">— {served.why}</p>}
       </section>
       <div className="today-begin">
-        <HoldToBegin label="Hold to begin" onBegin={(iris) => onBegin({ iris, length, gentle: gentle ? { text } : undefined })}>
-          <span className="length-in-circle" aria-hidden="true">
-            {length} min
-          </span>
-        </HoldToBegin>
-        <LengthChips value={length} onChange={(n) => (setChosen(true), setLength(n), saveLength(n))} />
+        {/* No time picker: writing takes as long as it takes; the sit length is chosen on Meditate (owner, 10 Dec 2026). */}
+        <HoldToBegin label="Hold to begin" onBegin={(iris) => onBegin({ iris, length: savedLength(), gentle: gentle ? { text } : undefined })} />
       </div>
       {streak && <DotArc streak={streak} />}
       {!gentle && served && served.status !== 'answered' && (
@@ -89,23 +80,6 @@ export function Today({ onRefresh, onSettings, onBegin }: Props) {
       )}
       {loop?.due && <RefreshNotice loop={loop} onOpen={onRefresh} />}
     </main>
-  );
-}
-
-/**
- * "How long have you got?" Four tappable chips under the circle. No dropdown:
- * one tap, nothing pops up, and it never starts the hold by accident.
- */
-export function LengthChips({ value, onChange }: { value: Length; onChange: (n: Length) => void }) {
-  return (
-    <div className="length-chips" role="radiogroup" aria-label="How long have you got?">
-      {LENGTHS.map((n) => (
-        <button key={n} type="button" role="radio" aria-checked={n === value} onClick={() => onChange(n)}>
-          {n}
-          <span className="length-unit"> min</span>
-        </button>
-      ))}
-    </div>
   );
 }
 

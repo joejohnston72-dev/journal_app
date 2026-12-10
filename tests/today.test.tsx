@@ -29,13 +29,14 @@ describe('dot arc on Today (PROG-1, UX-4)', () => {
   });
 });
 
-describe('length chips (RIT-1)', () => {
-  it('four tappable chips, no dropdown, the chosen one marked', async () => {
-    const { LengthChips } = await import('../src/ui/Today');
-    const { renderToStaticMarkup } = await import('react-dom/server');
-    const html = renderToStaticMarkup(<LengthChips value={30} onChange={() => {}} />);
+describe('no time picker on Today (owner, 10 Dec 2026)', () => {
+  it('Today has no length chips; Meditate offers the sit presets as chips, no dropdown', async () => {
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync(new URL('../src/ui/Today.tsx', import.meta.url), 'utf8')).not.toContain('length-chips');
+    const { Meditate } = await import('../src/ui/session/Meditate');
+    const html = renderToStaticMarkup(<Meditate onProgress={() => {}} onDone={() => {}} />);
     expect(html).not.toContain('<select');
-    expect(html.match(/role="radio"/g)).toHaveLength(4);
-    expect(html).toMatch(/aria-checked="true"[^>]*>30/);
+    expect(html.match(/role="radio"/g)).toHaveLength(5);
+    expect(html).toMatch(/aria-checked="true"[^>]*>10/);
   });
 });

@@ -136,3 +136,19 @@ describe('session record (RIT-1, PROG-1)', () => {
     expect(countWords('')).toBe(0);
   });
 });
+
+describe('sit length and open-ended writing (owner, 10 Dec 2026)', async () => {
+  const { savedSit, saveSit, openEndedProgress } = await import('../src/session/plan');
+  it('remembers the sit length chosen on Meditate', () => {
+    const m = new Map<string, string>();
+    const s = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+    expect(savedSit(s)).toBe(10);
+    saveSit(20, s);
+    expect(savedSit(s)).toBe(20);
+  });
+  it('writing has no target: the bar grows but never fills', () => {
+    expect(openEndedProgress(0)).toBe(0);
+    expect(openEndedProgress(60 * 60_000)).toBeLessThan(1);
+    expect(openEndedProgress(20 * 60_000)).toBeGreaterThan(openEndedProgress(10 * 60_000));
+  });
+});

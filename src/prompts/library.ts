@@ -1,6 +1,7 @@
 import type { JournalDB, Prompt, PromptSource, Session } from '../db/schema';
 import { newId } from '../lib/id';
 import { STARTER_PROMPTS } from './starter';
+import { cleanPromptText } from './clean';
 import { promptForDay, scheduleUnscheduled, skipDay } from './schedule';
 
 /**
@@ -78,7 +79,9 @@ export async function importPrompts(
     };
     let order = existing.reduce((m, p) => Math.max(m, p.order), 0);
     const rows: Prompt[] = [];
-    for (const it of items) {
+    for (const raw of items) {
+      // One prompt a day, the question only: no category label, day number or steps (owner, 10 Dec 2026).
+      const it = { ...raw, text: cleanPromptText(raw.text) };
       const k = norm(it.text);
       if (!k || have.has(k)) continue;
       have.add(k);

@@ -5,6 +5,7 @@ import { Icon } from '../icons';
 import { findTodaysEntry } from '../../db/entries';
 import { skipPrompt } from '../../prompts/library';
 import { lighterPrompt } from '../../prompts/starter';
+import { cleanPromptText } from '../../prompts/clean';
 import { nextStage, planFor, STAGE_LABEL, type Length, type Stage } from '../../session/plan';
 import { countWords, updateMorning } from '../../session/record';
 import { EntryEditor } from '../EntryEditor';
@@ -127,7 +128,7 @@ export function SessionScreen({ sessionId, length, prompt: first, onExit }: Prop
               prompt.id
                 ? async () => {
                     const p = await skipPrompt(db, prompt.id!);
-                    if (p) setPrompt({ id: p.id, text: p.text, why: p.why });
+                    if (p) setPrompt({ id: p.id, text: cleanPromptText(p.text), why: p.why });
                   }
                 : undefined
             }

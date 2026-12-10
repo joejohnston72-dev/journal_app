@@ -1881,3 +1881,47 @@ html[data-holding] * {
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
+
+/* Today's tracker: date with year, then week and entry number, small and quiet (owner, 10 Dec 2026). */
+.today-date {
+  min-width: 0;
+}
+.today-tracker {
+  margin: 2px 0 0;
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+/* A long prompt sets a little smaller so Today still fits one screen. */
+.today .letter-long .letter-text {
+  font-size: clamp(1.05rem, 2.2vh, 1.25rem);
+}
+.today .letter-why {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+/*
+ * Hold to begin fix (10 Dec 2026): Safari sizes an absolutely placed <button>
+ * to its text, not to its insets, so the circle squashed into a wide oval.
+ * Give it an explicit size, and let the label wrap inside the circle.
+ */
+.hold-button {
+  top: 15.5%;
+  left: 15.5%;
+  width: 69%;
+  height: 69%;
+  padding: 0 8%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.15;
+  white-space: normal;
+}
+.today .hold-button {
+  font-size: clamp(0.95rem, 2vh, var(--text-lg));
+}

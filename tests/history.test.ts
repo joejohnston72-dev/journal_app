@@ -124,8 +124,8 @@ describe('history import (IMP-1, IMP-3)', () => {
 });
 
 describe('history prompt samples (rule 5)', () => {
-  it('the h2 sample imports cleanly: every entry is word for word from the note, every quote checks out', async () => {
-    const { default: sample } = await import('../src/imports/history.h2.samples.json');
+  it('the h3 sample imports cleanly: every entry is word for word from the note, every quote checks out', async () => {
+    const { default: sample } = await import('../src/imports/history.h3.samples.json');
     const db = freshDb();
     const f = parseHistory(JSON.stringify(sample.expected));
     const rows = await previewHistory(db, f, [sample.input.note], sample.input.today);
@@ -163,12 +163,12 @@ describe('room for more (owner, 9 Dec 2026)', () => {
 
   it('the prompts ask for more, and say so in a new version', async () => {
     const { ANALYST_INSTRUCTIONS, ANALYST_VERSION } = await import('../src/insights/analyst');
-    expect(ANALYST_VERSION).toBe('v4');
+    expect(ANALYST_VERSION).toBe('v5');
     expect(ANALYST_INSTRUCTIONS).toMatch(/Up to 15 changes/);
     expect(ANALYST_INSTRUCTIONS).toMatch(/1–6 short observations/);
     expect(ANALYST_INSTRUCTIONS).toMatch(/Echoes: up to 3/);
     const t = historyPromptText('2026-12-09');
-    expect(t).toMatch(/history prompt h2/);
+    expect(t).toMatch(/history prompt h3/);
     expect(t).toMatch(/up to 60 nodes/);
     expect(t).toMatch(/Up to 25 short observations/);
     expect(t).toMatch(/Echoes\. Up to 8/);

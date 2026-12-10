@@ -12,6 +12,7 @@ import { fallbackPrompt, todaysPrompt } from './prompts/library';
 import { startMorning } from './session/record';
 import type { Length } from './session/plan';
 import { SessionScreen } from './ui/session/SessionScreen';
+import { cleanPromptText } from './prompts/clean';
 import type { ShownPrompt } from './ui/session/PromptStage';
 import { Icon } from './ui/icons';
 import { QuickAdd } from './ui/QuickAdd';
@@ -68,7 +69,7 @@ export function App() {
     // Gentle return: the light prompt Today showed, not the planned one (which stays on its day).
     const p = gentle ? null : await todaysPrompt(db);
     const row = await startMorning(db, { promptId: p?.id ?? null, length });
-    setSession({ id: row.id, length, iris, prompt: { id: p?.id ?? null, text: gentle?.text ?? p?.text ?? fallbackPrompt(), why: gentle ? 'A light one to come back in' : (p?.why ?? null) } });
+    setSession({ id: row.id, length, iris, prompt: { id: p?.id ?? null, text: gentle?.text ?? cleanPromptText(p?.text ?? fallbackPrompt()), why: gentle ? 'A light one to come back in' : (p?.why ?? null) } });
   };
   const closeEditor = (savedEntryId?: string, wrote?: boolean) => {
     // Only sessions started from today's prompt, where something was written, get the close step.
@@ -89,7 +90,7 @@ export function App() {
   // Today's page with today's prompt, from anywhere (Calendar uses it).
   const writeToday = async () => {
     const [p, e] = await Promise.all([todaysPrompt(db), findTodaysEntry(db)]);
-    open({ entryId: e?.id, prompt: p?.text, promptId: p?.id, capture: true });
+    open({ entryId: e?.id, prompt: p ? cleanPromptText(p.text) : undefined, promptId: p?.id, capture: true });
   };
 
   return (

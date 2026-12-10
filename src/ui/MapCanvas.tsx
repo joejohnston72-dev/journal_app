@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MapNode } from '../db/schema';
 import { NODE_TYPES, confidence } from '../insights/map';
-import { bubbleLabel, bubbleLayout, type Bubble } from '../insights/layout';
+import { bubbleLabel, bubbleLayout, worldLayout, type Island, type Point } from '../insights/layout';
 import { reducedMotion } from './motion';
 
 /** Screen = world × k + (x, y). */
@@ -32,15 +32,17 @@ interface Props {
   onSelect: (id: string | null) => void;
   /** How much of the bottom a focus card covers (px), so the focused node sits above it. */
   sheetHeight: number;
+  /** Bubbles: size = how often it comes up. Groups: every label readable, by type. */
+  mode: 'bubbles' | 'groups';
 }
 
 /**
- * The bubble map (MAP-1): full screen, one bubble per thing, bigger = comes
- * up more, coloured by type. Pinch or wheel to zoom, drag to move, tap a type
- * below to zoom to it, tap a bubble to focus it. Bubbles never overlap; a
- * label shows once it's big enough to read.
+ * The map (MAP-1), full screen, in one of two shapes. Bubbles: one bubble per
+ * thing, bigger = comes up more, coloured by type. Groups: each type is an
+ * island of labelled pills. Either way nothing overlaps. Pinch or wheel to
+ * zoom, drag to move, tap a type to zoom to it, tap a thing to focus it.
  */
-export function MapCanvas({ nodes, selected, onSelect, sheetHeight }: Props) {
+export function MapCanvas({ nodes, selected, onSelect, sheetHeight, mode }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
@@ -53,15 +55,38 @@ export function MapCanvas({ nodes, selected, onSelect, sheetHeight }: Props) {
     return () => ro?.disconnect();
   }, []);
 
-  const key = nodes.map((n) => `${n.id}:${n.type}:${n.evidence.length}`).join('|');
-  const world = useMemo(
-    () => bubbleLayout(nodes.map((n) => ({ id: n.id, group: n.type, weight: n.evidence.length })), NODE_TYPES.map((t) => t.type)),
+  const key = nodes.map((n) => `${n.id}:${n.type}:${n.label}:${n.evidence.length}`).join('|');
+  const aspect = size.w && size.h ? size.w / Math.max(1, size.h - TOP - BOTTOM) : 0.6;
+  const world = useMemo(() => {
+    const order = NODE_TYPES.map((t) => t.type);
+    const input = nodes.map((n) => ({ id: n.id, group: n.type, weight: n.evidence.length, label: n.label }));
+    if (mode === 'bubbles') {
+      const b = bubbleLayout(input, order);
+      return { width: b.width, height: b.height, bubbles: b.bubbles, islands: [] as Island[] };
+    }
+    const w = worldLayout(input, order, aspect);
+    return { width: w.width, height: w.height, bubbles: [], islands: w.islands };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key],
-  );
+  }, [key, mode, mode === 'groups' ? Math.round(aspect * 10) : 0]);
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
-  const pillById = useMemo(() => new Map(world.bubbles.map((b) => [b.id, b] as const)), [world]);
-  const groups = NODE_TYPES.filter((t) => world.bubbles.some((b) => b.group === t.type));
+  const pillById = useMemo(
+    () => new Map<string, Point>([...world.bubbles.map((b) => [b.id, b] as const), ...world.islands.flatMap((i) => i.pills.map((p) => [p.id, p] as const))]),
+    [world],
+  );
+  const groups = NODE_TYPES.filter((t) => nodes.some((n) => n.type === t.type));
+  /** The world box around one type, for "zoom to it". */
+  const groupBox = (group: string) => {
+    const isl = world.islands.find((i) => i.group === group);
+    if (isl) return { x: isl.x, y: isl.y - 40, w: isl.w, h: isl.h + 40 };
+    const of = world.bubbles.filter((b) => b.group === group);
+    const x0 = Math.min(...of.map((b) => b.x - b.r));
+    const y0 = Math.min(...of.map((b) => b.y - b.r));
+    return { x: x0, y: y0, w: Math.max(...of.map((b) => b.x + b.r)) - x0, h: Math.max(...of.map((b) => b.y + b.r)) - y0 };
+  };
+  const zoomToGroup = (group: string) => {
+    onSelect(null);
+    fly(frame(groupBox(group), view, mode === 'groups' ? 1.4 : 1.6));
+  };
 
   const view = { w: size.w, top: TOP, h: Math.max(100, size.h - TOP - BOTTOM) };
   const whole = { x: 0, y: 0, w: world.width, h: world.height };
@@ -128,7 +153,7 @@ export function MapCanvas({ nodes, selected, onSelect, sheetHeight }: Props) {
     }
     const p = local(e);
     pointers.current.set(e.pointerId, p);
-    if (pointers.current.size === 1) gesture.current = { moved: false, start: p, target: (e.target as Element).closest?.('[data-id]') ?? null };
+    if (pointers.current.size === 1) gesture.current = { moved: false, start: p, target: (e.target as Element).closest?.('[data-id],[data-group]') ?? null };
     else if (gesture.current) gesture.current.moved = true; // a pinch is never a tap
   };
   const onPointerMove = (e: React.PointerEvent) => {
@@ -157,8 +182,11 @@ export function MapCanvas({ nodes, selected, onSelect, sheetHeight }: Props) {
     if (pointers.current.size > 0 || !g) return;
     gesture.current = null;
     if (g.moved) return;
-    const id = g.target?.getAttribute('data-id'); // pointer capture retargets the up event, so use where it went down
-        if (id) return onSelect(id);
+    // Pointer capture retargets the up event, so use where it went down.
+    const id = g.target?.getAttribute('data-id');
+    const group = g.target?.getAttribute('data-group');
+    if (id) return onSelect(id);
+    if (group) return zoomToGroup(group);
     // Empty space: let go of the focus; a quick second tap zooms in.
     const now = Date.now();
     if (selected) onSelect(null);
@@ -196,14 +224,53 @@ export function MapCanvas({ nodes, selected, onSelect, sheetHeight }: Props) {
       >
         {cam && (
           <g transform={`translate(${c.x} ${c.y}) scale(${c.k})`}>
+            {world.islands.map((isl) => (
+              <rect
+                key={isl.group}
+                data-group={isl.group}
+                className={`map-island t-${isl.group}`}
+                x={isl.x - 10}
+                y={isl.y - 10}
+                width={isl.w + 20}
+                height={isl.h + 20}
+                rx={28}
+                style={{ opacity: sel ? 0.4 : 1 }}
+              />
+            ))}
             {sel &&
               sel.links
-                .map((l) => pillById.get(l))
-                .filter((p): p is Bubble => !!p)
-                .map((p) => {
+                .filter((l) => pillById.has(l))
+                .map((l) => {
                   const a = pillById.get(sel.id)!;
-                  return <line key={p.id} x1={a.x} y1={a.y} x2={p.x} y2={p.y} className="map-edge" style={{ strokeWidth: 2 / c.k }} />;
+                  const p = pillById.get(l)!;
+                  return <line key={l} x1={a.x} y1={a.y} x2={p.x} y2={p.y} className="map-edge" style={{ strokeWidth: 2 / c.k }} />;
                 })}
+            {world.islands.flatMap((isl) =>
+              isl.pills.map((p) => {
+                const n = byId.get(p.id)!;
+                const lit = !sel || near.has(p.id);
+                return (
+                  <g
+                    key={p.id}
+                    data-id={p.id}
+                    className={`map-pill t-${n.type}${selected === p.id ? ' selected' : ''}`}
+                    transform={`translate(${p.x} ${p.y})`}
+                    style={{ opacity: lit ? 0.45 + confidence(n, now) * 0.55 : 0.14 }}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={n.label}
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(p.id)}
+                  >
+                    <rect x={-p.w / 2} y={-p.h / 2} width={p.w} height={p.h} rx={p.h / 2} />
+                    {(c.k >= 0.62 || selected === p.id) && (
+                      <text dy="0.35em" textAnchor="middle">
+                        {n.label.length > 26 ? `${n.label.slice(0, 25)}…` : n.label}
+                      </text>
+                    )}
+                  </g>
+                );
+              }),
+            )}
             {world.bubbles.map((p) => {
               const n = byId.get(p.id)!;
               const lit = !sel || near.has(p.id);
@@ -236,21 +303,15 @@ export function MapCanvas({ nodes, selected, onSelect, sheetHeight }: Props) {
             })}
           </g>
         )}
+        {cam && world.islands.map((isl) => <IslandName key={isl.group} island={isl} cam={c} count={isl.pills.length} />)}
       </svg>
-      {cam && !selected && (
+      {cam && !selected && !zoomedIn && (
         <ul className="map-legend small">
           {groups.map((t) => (
             <li key={t.type}>
               <button
                 className={`t-${t.type}`}
-                onClick={() => {
-                  const of = world.bubbles.filter((b) => b.group === t.type);
-                  const x0 = Math.min(...of.map((b) => b.x - b.r));
-                  const y0 = Math.min(...of.map((b) => b.y - b.r));
-                  const x1 = Math.max(...of.map((b) => b.x + b.r));
-                  const y1 = Math.max(...of.map((b) => b.y + b.r));
-                  fly(frame({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, view, 1.6));
-                }}
+                onClick={() => zoomToGroup(t.type)}
               >
                 <span className="dot" />
                 {t.plural}
@@ -265,5 +326,17 @@ export function MapCanvas({ nodes, selected, onSelect, sheetHeight }: Props) {
         </button>
       )}
     </div>
+  );
+}
+
+/** A group's name and count, always the same readable size, just above its island. */
+function IslandName({ island, cam, count }: { island: Island; cam: Camera; count: number }) {
+  const t = NODE_TYPES.find((n) => n.type === island.group);
+  const x = (island.x + island.w / 2) * cam.k + cam.x;
+  const y = (island.y - 10) * cam.k + cam.y - 8;
+  return (
+    <text data-group={island.group} className={`map-island-name t-${island.group}`} x={x} y={y} textAnchor="middle">
+      {t?.plural ?? island.group} · {count}
+    </text>
   );
 }

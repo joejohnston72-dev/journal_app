@@ -36,7 +36,18 @@ export function MapScreen({ onOpenEntry, onRefresh }: Props) {
   const nodes = useLiveQuery(() => db.mapNodes.toArray(), []);
   const pendingCount = useLiveQuery(() => db.mapProposals.where('status').equals('pending').count(), []);
   const waitingReply = useLiveQuery(async () => !!(await getPendingRequest(db)), []);
-  const [view, setView] = useState<'graph' | 'list'>('graph');
+  const [view, setViewNow] = useState<'bubbles' | 'groups' | 'list'>(() => {
+    const v = globalThis.localStorage?.getItem('daybook.mapView');
+    return v === 'groups' || v === 'list' ? v : 'bubbles';
+  });
+  const setView = (v: 'bubbles' | 'groups' | 'list') => {
+    setViewNow(v);
+    try {
+      localStorage.setItem('daybook.mapView', v);
+    } catch {
+      /* private mode: just don't remember */
+    }
+  };
   const [focused, setFocused] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [sheetH, setSheetH] = useState(0);
@@ -49,8 +60,11 @@ export function MapScreen({ onOpenEntry, onRefresh }: Props) {
   );
   const switcher = (
     <div className="segmented map-view-switch" role="tablist" aria-label="Map view">
-      <button role="tab" aria-selected={view === 'graph'} onClick={() => setView('graph')}>
-        Map
+      <button role="tab" aria-selected={view === 'bubbles'} onClick={() => setView('bubbles')}>
+        Bubbles
+      </button>
+      <button role="tab" aria-selected={view === 'groups'} onClick={() => setView('groups')}>
+        Groups
       </button>
       <button role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>
         List
@@ -58,10 +72,10 @@ export function MapScreen({ onOpenEntry, onRefresh }: Props) {
     </div>
   );
 
-  if (view === 'graph' && active.length > 0)
+  if (view !== 'list' && active.length > 0)
     return (
       <main className="map-full">
-        <MapCanvas nodes={active} selected={focusNode?.id ?? null} onSelect={setFocused} sheetHeight={focusNode ? sheetH : 0} />
+        <MapCanvas mode={view} nodes={active} selected={focusNode?.id ?? null} onSelect={setFocused} sheetHeight={focusNode ? sheetH : 0} />
         <header className="map-top">
           <div className="map-top-row">
             <h1>Your map</h1>
@@ -111,7 +125,7 @@ export function MapScreen({ onOpenEntry, onRefresh }: Props) {
         <MapList nodes={active} onSelect={setEditing} />
       )}
       <AddNode />
-      <Emerged onOpenEntry={onOpenEntry} onSelectNode={(id) => (setView('graph'), setFocused(id))} />
+      <Emerged onOpenEntry={onOpenEntry} onSelectNode={(id) => (setView('bubbles'), setFocused(id))} />
       <Retired nodes={nodes.filter((n) => n.status === 'retired')} onSelect={setEditing} />
       {sheet}
     </main>

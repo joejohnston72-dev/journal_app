@@ -847,6 +847,17 @@ p {
 .map-top > * {
   pointer-events: auto;
 }
+.map-top h1 {
+  font-size: var(--text-lg);
+}
+.map-top .map-top-row {
+  flex-wrap: nowrap;
+}
+.map-top .segmented button {
+  font-size: var(--text-sm);
+  padding-inline: var(--s3);
+  white-space: nowrap;
+}
 .map-top .map-top-row.small {
   justify-content: flex-start;
   gap: var(--s1);
@@ -858,6 +869,48 @@ p {
   top: calc(env(safe-area-inset-top) + 112px);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   border: 1px solid var(--line);
+}
+
+.map-island {
+  fill: color-mix(in srgb, var(--node) 6%, transparent);
+  stroke: color-mix(in srgb, var(--node) 22%, transparent);
+  stroke-width: 1;
+  transition: opacity var(--dur) var(--ease);
+}
+.map-island-name {
+  fill: var(--node);
+  font: 600 13px var(--font-ui);
+  letter-spacing: 0.02em;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  cursor: pointer;
+}
+.map-pill {
+  cursor: pointer;
+  transition: opacity var(--dur) var(--ease);
+}
+.map-pill rect {
+  fill: color-mix(in srgb, var(--node) 22%, var(--surface));
+  stroke: var(--node);
+  stroke-width: 1.2;
+}
+.map-pill.selected rect {
+  stroke-width: 3;
+  fill: color-mix(in srgb, var(--node) 40%, var(--surface));
+}
+.map-pill text {
+  fill: var(--text);
+  font: 13px var(--font-ui);
+  pointer-events: none;
+}
+.map-pill:focus,
+.map-pill:focus-visible {
+  outline: none;
+}
+.map-pill:focus-visible rect {
+  stroke: var(--focus);
+  stroke-width: 3;
 }
 
 .map-bubble {

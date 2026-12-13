@@ -32,7 +32,7 @@ export function Progress() {
         <DotArc streak={streak} />
       </div>
       <p className="progress-line">{arcLine(streak)}</p>
-      <p className="muted small center">A morning counts if you wrote or sat.</p>
+      <p className="muted small center">A day counts if you wrote or sat.</p>
       <dl className="stats">
         <div>
           <dt>writing, 7 days</dt>

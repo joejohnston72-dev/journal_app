@@ -40,9 +40,9 @@ const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
 /** The line under the arc. Counts, never scolds (brief → Calm UI rule 9). */
 export function arcLine(s: Streak): string {
   const kept = s.week.filter((w) => w.written).length;
-  if (kept === 0) return s.longest > 0 ? 'Welcome back. Any day is a good day to begin again.' : 'Your mornings will gather here.';
-  if (kept === s.week.length) return 'Every morning this week';
-  return `${WORDS[kept]} of the last seven mornings`;
+  if (kept === 0) return s.longest > 0 ? 'Welcome back. Any day is a good day to begin again.' : 'Your days will gather here.';
+  if (kept === s.week.length) return 'Every day this week';
+  return `${WORDS[kept]} of the last seven days`;
 }
 
 /** What VoiceOver reads for the arc: the line, plus whether today is kept yet. */

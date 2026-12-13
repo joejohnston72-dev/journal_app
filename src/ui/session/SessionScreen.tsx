@@ -78,7 +78,7 @@ export function SessionScreen({ sessionId, prompt: first, onExit }: Props) {
 
   if (stage === 'write' && paper) {
     return (
-      <div className="session" role="dialog" aria-label="Morning session: writing on paper">
+      <div className="session" role="dialog" aria-label="Session: writing on paper">
         {head()}
         <PaperStage
           prompt={prompt.text}
@@ -110,7 +110,7 @@ export function SessionScreen({ sessionId, prompt: first, onExit }: Props) {
   }
 
   return (
-    <div className="session" role="dialog" aria-label={`Morning session: ${STAGE_LABEL[stage]}`}>
+    <div className="session" role="dialog" aria-label={`Session: ${STAGE_LABEL[stage]}`}>
       {stage === 'prompt' && (
         <>
           {head(undefined, false)}

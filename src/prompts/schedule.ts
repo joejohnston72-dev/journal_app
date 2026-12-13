@@ -82,3 +82,43 @@ export async function skipDay(db: JournalDB, id: string, today: string): Promise
     await db.prompts.update(id, { status: 'queued', servedOn: null, skipCount: p.skipCount + 1, scheduledFor: end });
   });
 }
+
+/**
+ * PRM-1 carry forward (owner, 13 Dec 2026): a prompt only moves on once it is
+ * answered, never just because the date changed. If the earliest unanswered
+ * prompt is planned for a day before `today` (shown but not answered, or the
+ * app wasn't opened), it becomes today's prompt and every later unanswered
+ * prompt slides forward by the same number of days, keeping its order and one
+ * prompt per day. Answered and archived prompts keep their day, so history
+ * never changes. Returns how many prompts moved.
+ */
+export async function carryForward(db: JournalDB, today: string): Promise<number> {
+  return db.transaction('rw', db.prompts, async () => {
+    const all = await db.prompts.where('scheduledFor').above('').toArray();
+    const open = all
+      .filter((p) => p.status === 'queued' || p.status === 'served')
+      .sort((a, b) => (a.scheduledFor! < b.scheduledFor! ? -1 : a.scheduledFor! > b.scheduledFor! ? 1 : a.order - b.order));
+    const first = open[0];
+    if (!first || first.scheduledFor! >= today) return 0;
+    const fixed = new Set(all.filter((p) => p.status === 'answered' || p.status === 'archived').map((p) => p.scheduledFor!));
+    const gap = daysBetween(first.scheduledFor!, today);
+    let last = '';
+    for (const p of open) {
+      let day = addDays(p.scheduledFor!, gap);
+      if (day <= last) day = addDays(last, 1);
+      while (fixed.has(day)) day = addDays(day, 1);
+      last = day;
+      // A carried prompt that was already shown stays "served"; servedOn keeps the first day it appeared.
+      if (day !== p.scheduledFor) await db.prompts.update(p.id, { scheduledFor: day });
+    }
+    return open.length;
+  });
+}
+
+function daysBetween(from: string, to: string): number {
+  const ms = (s: string) => {
+    const [y, m, d] = s.split('-').map(Number);
+    return Date.UTC(y!, m! - 1, d!);
+  };
+  return Math.round((ms(to) - ms(from)) / 86_400_000);
+}

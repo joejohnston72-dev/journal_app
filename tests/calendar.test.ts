@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canMove, monthDays, moveBlockedReason } from '../src/progress/calendar';
-import { importPrompts, localDay, todaysPrompt } from '../src/prompts/library';
+import { importPrompts, localDay, markAnswered, todaysPrompt } from '../src/prompts/library';
 import { movePrompt, promptsInRange, scheduleUnscheduled } from '../src/prompts/schedule';
 import type { Prompt } from '../src/db/schema';
 import { freshDb } from './helpers';
@@ -41,7 +41,8 @@ describe('calendar (PROG-2, PRM-5)', () => {
     expect(after.size).toBe(before.size);
     expect(after.get(c.scheduledFor!)!.text).toBe('A?');
     expect(after.get(a.scheduledFor!)!.text).toBe('C?');
-    // Today serves what the calendar says.
+    // Today serves what the calendar says, once the days before it are answered (unanswered ones carry forward).
+    for (const p of after.values()) if (p.text !== 'A?') await markAnswered(db, p.id);
     const [y, m, d] = c.scheduledFor!.split('-').map(Number);
     expect((await todaysPrompt(db, new Date(y!, m! - 1, d!, 8)))?.text).toBe('A?');
   });

@@ -99,7 +99,7 @@ export function App() {
     <div className="app">
       {/* Behind a full-screen page or the session, the app can't be reached by Tab or VoiceOver. */}
       <div className="app-main" inert={Boolean(editing || session || reflecting || refreshing)}>
-        {tab === 'today' && <Today onRefresh={() => refresh(true)} onSettings={() => setTab('settings')} onBegin={(o) => void beginSession(o)} />}
+        {tab === 'today' && <Today onRefresh={() => refresh(true)} onSettings={() => setTab('settings')} onBegin={(o) => void beginSession(o)} onOpenEntry={(entryId) => open({ entryId })} onJournal={() => setTab('journal')} />}
         {tab === 'journal' && <Journal onOpen={(entryId) => open({ entryId })} onWriteToday={() => void writeToday()} />}
         {tab === 'map' && <MapScreen onOpenEntry={(entryId) => open({ entryId })} onRefresh={() => refresh(true)} />}
         {tab === 'settings' && <Settings onRefresh={() => refresh(true)} />}

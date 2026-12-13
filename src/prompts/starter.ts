@@ -3,10 +3,10 @@
  * prompt engine land. Rotates by day so offline mornings still have one.
  */
 export const STARTER_PROMPTS = [
-  'What is asking for your attention this morning?',
+  'What is asking for your attention right now?',
   'What did yesterday teach you that you have not written down yet?',
   'Which belief of yours would you most like to test this week?',
-  'What would make today feel well spent, looking back tonight?',
+  'What would make today feel well spent, looking back at the end of it?',
   'Where are you holding tension right now, and what is it protecting?',
   'What idea keeps returning to you? Follow it for a page.',
   'Who are you becoming, and what is one small vote for that person today?',
@@ -23,7 +23,7 @@ export const LIGHTER_PROMPTS = [
   'Describe the room you are sitting in, as if to a friend.',
   'What went fine yesterday, even if nothing went well?',
   'Name three things you can hear right now.',
-  'What would be kind to yourself this morning?',
+  'What would be kind to yourself today?',
   'Write one sentence about how you slept.',
   'What are you drinking, and how does it taste?',
 ];

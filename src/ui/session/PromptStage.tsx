@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 import { onThisDay, yesterdaysIntention, yesterdaysLine } from '../../session/record';
+import { questionSalutation } from '../timeOfDay';
 
 export interface ShownPrompt {
   id: string | null;
@@ -21,7 +22,7 @@ export function PromptStage({ prompt, onWrite, onNotToday, onSwap, onLighter, on
   return (
     <div className="stage">
       <section className="letter" aria-label="Today’s prompt">
-        <p className="letter-salutation">A question for this morning,</p>
+        <p className="letter-salutation">{questionSalutation()}</p>
         <p className="letter-text">{prompt.text}</p>
         {prompt.why && <p className="letter-why">— {prompt.why}</p>}
       </section>

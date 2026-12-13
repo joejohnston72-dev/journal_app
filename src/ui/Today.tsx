@@ -118,7 +118,7 @@ export function PromptFeedback({ prompt }: { prompt: Prompt }) {
             setOpen(false);
           }}
         >
-          <textarea className="field" rows={2} placeholder="What would make prompts like this better?" value={note} onChange={(e) => setNote(e.target.value)} />
+          <textarea className="field" rows={2} spellCheck={false} placeholder="What would make prompts like this better?" value={note} onChange={(e) => setNote(e.target.value)} />
           <button className="btn small">Save note</button>
         </form>
       )}

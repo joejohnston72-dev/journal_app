@@ -7,6 +7,7 @@ import { markAnswered } from '../prompts/library';
 import { newId } from '../lib/id';
 import { useSyncState } from '../sync/controller';
 import { NEW_SESSION_GAP_MS, joinSessions, sessionLabel, splitSessions } from '../lib/sessions';
+import { keepCaretVisible, watchKeyboard } from '../lib/caret';
 
 const SAVE_DEBOUNCE_MS = 300;
 
@@ -47,6 +48,8 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top, 
   /** Label of a new session that has a divider on screen but no text yet; it joins the entry on the first keystroke. */
   const [pending, setPending] = useState<string | null>(null);
   const autoChecked = useRef(false);
+  // CAP-1, UX-3: the page shrinks above the iPhone keyboard and follows the caret while typing.
+  useEffect(() => watchKeyboard(), []);
 
   // Load text once; afterwards adopt outside changes (e.g. a sync) only when nothing is pending.
   useEffect(() => {
@@ -238,6 +241,7 @@ function SessionText(props: {
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight}px`;
+    if (el === document.activeElement) keepCaretVisible(el);
   }, [props.value]);
   const focused = useRef<string | null>(null);
   useEffect(() => {
@@ -258,7 +262,8 @@ function SessionText(props: {
       placeholder={props.placeholder}
       rows={1}
       readOnly={props.loading}
-      spellCheck
+      // Owner, 13 Dec 2026: no red spell-check lines while writing; iOS autocorrect still works.
+      spellCheck={false}
       aria-label={props.label}
     />
   );

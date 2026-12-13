@@ -47,7 +47,7 @@ export function Reflect({ entryId, promptId, onDone, sessionId }: Props) {
               </button>
             ))}
           </div>
-          <textarea className="field" rows={2} placeholder={prompt?.followUp ? "Answer in a line, if you like" : "One line, if you like"} value={note} onChange={(e) => setNote(e.target.value)} />
+          <textarea className="field" rows={2} spellCheck={false} placeholder={prompt?.followUp ? "Answer in a line, if you like" : "One line, if you like"} value={note} onChange={(e) => setNote(e.target.value)} />
           {prompt && (
             <>
               <p className="eyebrow">The prompt</p>

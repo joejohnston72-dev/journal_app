@@ -422,7 +422,7 @@ function NodeSheet({
             }}
           >
             <input className="field node-label" value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Name" />
-            <textarea className="field" rows={2} placeholder="A line in your own words" value={note} onChange={(e) => setNoteText(e.target.value)} />
+            <textarea className="field" rows={2} spellCheck={false} placeholder="A line in your own words" value={note} onChange={(e) => setNoteText(e.target.value)} />
             {(label.trim() !== node.label || (note.trim() || null) !== node.note) && <button className="btn small">Save</button>}
           </form>
           {node.mergedInto && byId.get(node.mergedInto) && (

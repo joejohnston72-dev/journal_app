@@ -38,7 +38,7 @@ export function CloseStage({ words, sitMinutes, onClose }: { words: number; sitM
       <label className="close-label" htmlFor="intention">
         Today I’ll…
       </label>
-      <input id="intention" className="field serif-field" placeholder="One intention, if you like" value={intention} onChange={(e) => setIntention(e.target.value)} />
+      <input id="intention" className="field serif-field" spellCheck={false} placeholder="One intention, if you like" value={intention} onChange={(e) => setIntention(e.target.value)} />
       <div className="stage-foot center-foot">
         <HoldToBegin small label="Hold to close" onBegin={() => onClose({ feeling, intention: intention.trim() || null })} />
       </div>

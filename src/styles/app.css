@@ -281,6 +281,8 @@ p {
 .editor {
   position: fixed;
   inset: 0;
+  /* CAP-1, UX-3: --kb is the iPhone keyboard's height (src/lib/caret.ts), so the page ends above it. */
+  bottom: var(--kb, 0px);
   display: flex;
   flex-direction: column;
   background: var(--bg);
@@ -1544,7 +1546,7 @@ html[data-nav='down']::view-transition-old(sheet) {
 .write-dock {
   position: fixed;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom) + var(--s5));
+  bottom: calc(var(--kb, 0px) + env(safe-area-inset-bottom) + var(--s5));
   transform: translateX(-50%);
   padding: 6px;
   border-radius: 22px;

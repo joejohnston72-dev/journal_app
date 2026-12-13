@@ -10,8 +10,8 @@ const five = computeStreak(S('2026-12-01', '2026-12-02', '2026-12-04', '2026-12-
 
 describe('dot arc on Today (PROG-1, UX-4)', () => {
   it('VoiceOver hears the line and whether today is kept', () => {
-    expect(arcLabel(five)).toBe('Five of the last seven mornings; today not yet');
-    expect(arcLabel(computeStreak(S(TODAY), TODAY))).toBe('One of the last seven mornings; today kept');
+    expect(arcLabel(five)).toBe('Five of the last seven days; today not yet');
+    expect(arcLabel(computeStreak(S(TODAY), TODAY))).toBe('One of the last seven days; today kept');
   });
 
   it('draws kept mornings with ripples, missed days quietly, today as an open ring', () => {
@@ -19,8 +19,8 @@ describe('dot arc on Today (PROG-1, UX-4)', () => {
     expect(html.match(/class="arc-ripple"/g)).toHaveLength(5);
     expect(html.match(/class="arc-missed"/g)).toHaveLength(1);
     expect(html.match(/class="arc-open"/g)).toHaveLength(1);
-    expect(html).toContain('aria-label="Five of the last seven mornings; today not yet"');
-    expect(html).toContain('<figcaption aria-hidden="true">Five of the last seven mornings</figcaption>');
+    expect(html).toContain('aria-label="Five of the last seven days; today not yet"');
+    expect(html).toContain('<figcaption aria-hidden="true">Five of the last seven days</figcaption>');
   });
 
   it('never shows a number or a flame', () => {

@@ -2,7 +2,7 @@ import type { JournalDB, Prompt, PromptSource, Session } from '../db/schema';
 import { newId } from '../lib/id';
 import { STARTER_PROMPTS } from './starter';
 import { cleanPromptText } from './clean';
-import { promptForDay, scheduleUnscheduled, skipDay } from './schedule';
+import { carryForward, promptForDay, scheduleUnscheduled, skipDay } from './schedule';
 
 /**
  * Prompt library (PRM-1, PRM-3, PRM-4, PRM-6, PRM-7). Prompts are never deleted:
@@ -110,10 +110,15 @@ export async function importPrompts(
   });
 }
 
-/** The prompt planned for today (PRM-1). Marked served the first time it is shown. */
+/**
+ * The prompt planned for today (PRM-1). Marked served the first time it is shown.
+ * An unanswered prompt from an earlier day is carried forward first, so the
+ * queue only moves on when a prompt is answered (owner, 13 Dec 2026).
+ */
 export async function todaysPrompt(db: JournalDB, d = new Date()): Promise<Prompt | null> {
   const day = localDay(d);
   return db.transaction('rw', db.prompts, async () => {
+    await carryForward(db, day);
     const p = await promptForDay(db, day);
     if (!p) return null;
     if (p.status !== 'queued') return p;

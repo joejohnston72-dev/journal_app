@@ -44,9 +44,44 @@ describe('prompt library (PRM-1/3/4/6)', () => {
   it('serves one prompt per day in queue order and keeps it all day', async () => {
     const db = freshDb();
     await importPrompts(db, [{ text: 'A?' }, { text: 'B?' }], 'reminders', null, day1.getTime());
+    const a = (await todaysPrompt(db, day1))!;
+    expect(a.text).toBe('A?');
     expect((await todaysPrompt(db, day1))?.text).toBe('A?');
-    expect((await todaysPrompt(db, day1))?.text).toBe('A?');
+    await markAnswered(db, a.id);
     expect((await todaysPrompt(db, day2))?.text).toBe('B?');
+  });
+
+  it('an unanswered prompt carries to the next day; the queue moves only on answering (owner, 13 Dec 2026)', async () => {
+    const { promptsInRange } = await import('../src/prompts/schedule');
+    const t = (s: string) => new Date(`${s}T21:00:00`);
+    const db = freshDb();
+    await importPrompts(db, [{ text: 'A?' }, { text: 'B?' }, { text: 'C?' }], 'reminders', null, t('2026-12-01').getTime());
+    expect((await todaysPrompt(db, t('2026-12-01')))?.text).toBe('A?');
+    // Not answered on the 1st, app not opened on the 2nd: still A on the 3rd.
+    const a = (await todaysPrompt(db, t('2026-12-03')))!;
+    expect(a.text).toBe('A?');
+    const m = await promptsInRange(db, '2026-12-01', '2026-12-31');
+    expect([...m].map(([d, p]) => `${d} ${p.text}`)).toEqual(['2026-12-03 A?', '2026-12-04 B?', '2026-12-05 C?']);
+    await markAnswered(db, a.id);
+    expect((await todaysPrompt(db, t('2026-12-03')))?.text).toBe('A?');
+    expect((await todaysPrompt(db, t('2026-12-04')))?.text).toBe('B?');
+    // B left unanswered: it is still the prompt on the 5th; A keeps the day it was answered.
+    expect((await todaysPrompt(db, t('2026-12-05')))?.text).toBe('B?');
+    const after = await promptsInRange(db, '2026-12-01', '2026-12-31');
+    expect([...after].map(([d, p]) => `${d} ${p.text}`)).toEqual(['2026-12-03 A?', '2026-12-05 B?', '2026-12-06 C?']);
+    expect(await db.prompts.count()).toBe(3);
+  });
+
+  it('carrying forward steps round days that already hold an answered prompt', async () => {
+    const { carryForward, promptsInRange } = await import('../src/prompts/schedule');
+    const db = freshDb();
+    await importPrompts(db, [{ text: 'A?' }, { text: 'B?' }, { text: 'C?' }], 'reminders', null, new Date('2026-12-01T07:00:00').getTime());
+    const [a, b] = await db.prompts.orderBy('order').toArray();
+    await markAnswered(db, b!.id); // B (planned for the 2nd) answered early.
+    expect(await carryForward(db, '2026-12-02')).toBe(2);
+    const m = await promptsInRange(db, '2026-12-01', '2026-12-31');
+    expect([...m].map(([d, p]) => `${d} ${p.text}`)).toEqual(['2026-12-02 B?', '2026-12-03 A?', '2026-12-04 C?']);
+    expect(a).toBeTruthy();
   });
 
   it('skip sends the prompt to the back, counts it, and serves the next', async () => {
@@ -141,6 +176,7 @@ describe('date → prompt mapping (PRM-1/5)', () => {
     await importPrompts(db, [{ text: 'D?' }], 'claude', null, t('2026-12-01').getTime());
     const m = await promptsInRange(db, '2026-12-01', '2026-12-31');
     expect([...m].map(([d, p]) => `${d} ${p.text}`)).toEqual(['2026-12-01 A?', '2026-12-02 B?', '2026-12-03 C?', '2026-12-04 D?']);
+    for (const p of (await db.prompts.toArray()).filter((x) => x.text !== 'C?' && x.text !== 'D?')) await markAnswered(db, p.id);
     expect((await todaysPrompt(db, t('2026-12-03')))?.text).toBe('C?');
   });
 

@@ -87,7 +87,7 @@ function AccountSection() {
 
   if (s.status === 'signed-out')
     return (
-      <Item title="Your account" desc="Sign in with your email and password. It backs up your writing and sends your morning reminder.">
+      <Item title="Your account" desc="Sign in with your email and password. It backs up your writing and sends your daily reminder.">
         {!forgot ? (
           <form
             onSubmit={(e) => {
@@ -220,12 +220,12 @@ function NotificationSection() {
           : null;
 
   return (
-    <Item title="Morning reminder" desc="One gentle notification a day, at your time. No badges, no evening check-ins.">
+    <Item title="Daily reminder" desc="One gentle notification a day, at your time. No badges, no evening check-ins.">
       <div className="settings-row">
         <label className="switch">
           <input type="checkbox" role="switch" checked={on} disabled={readiness !== 'ready' || busy} onChange={(e) => void apply(e.target.checked)} />
           <span aria-hidden="true" />
-          <span className="visually-hidden">Morning reminder</span>
+          <span className="visually-hidden">Daily reminder</span>
         </label>
         <input
           className="field field-inline"

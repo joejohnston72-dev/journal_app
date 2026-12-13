@@ -7,7 +7,7 @@ export function StageBar({ stage, progress, detail, status, onLeave, onSkip }: {
   const segs = stageBar(stage, progress);
   return (
     <div className="stage-head">
-      <div className="stage-bar" role="progressbar" aria-label="Morning session" aria-valuemin={1} aria-valuemax={6} aria-valuenow={segs.findIndex((s) => s.stage === stage) + 1} aria-valuetext={STAGE_LABEL[stage]}>
+      <div className="stage-bar" role="progressbar" aria-label="Session" aria-valuemin={1} aria-valuemax={6} aria-valuenow={segs.findIndex((s) => s.stage === stage) + 1} aria-valuetext={STAGE_LABEL[stage]}>
         {segs.map((s) => (
           <span key={s.stage} className="stage-seg">
             <span className="stage-fill" style={{ transform: `scaleX(${s.fill})` }} />

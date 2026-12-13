@@ -17,22 +17,22 @@ describe('dot arc on Today (PROG-1)', () => {
   it('marks kept, missed and today-still-open differently', () => {
     const s = computeStreak(S('2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05', '2026-12-06'), TODAY);
     expect(arcDots(s.week).map((d) => d.state)).toEqual(['written', 'written', 'missed', 'written', 'written', 'written', 'open']);
-    expect(arcLine(s)).toBe('Five of the last seven mornings');
+    expect(arcLine(s)).toBe('Five of the last seven days');
   });
 
   it('today written shows as kept', () => {
     const s = computeStreak(S(TODAY), TODAY);
     expect(arcDots(s.week)[6]!.state).toBe('written');
-    expect(arcLine(s)).toBe('One of the last seven mornings');
+    expect(arcLine(s)).toBe('One of the last seven days');
   });
 
   it('a full week says so plainly', () => {
     const days = ['01', '02', '03', '04', '05', '06', '07'].map((d) => `2026-12-${d}`);
-    expect(arcLine(computeStreak(S(...days), TODAY))).toBe('Every morning this week');
+    expect(arcLine(computeStreak(S(...days), TODAY))).toBe('Every day this week');
   });
 
   it('an empty week welcomes, never scolds', () => {
-    expect(arcLine(computeStreak(S(), TODAY))).toBe('Your mornings will gather here.');
+    expect(arcLine(computeStreak(S(), TODAY))).toBe('Your days will gather here.');
     expect(arcLine(computeStreak(S('2026-11-01', '2026-11-02'), TODAY))).toBe('Welcome back. Any day is a good day to begin again.');
   });
 });

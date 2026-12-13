@@ -2123,3 +2123,31 @@ html[data-holding] * {
   cursor: pointer;
   padding: var(--s2) 0;
 }
+
+/* Today once the prompt is answered (owner, 13 Dec 2026): today's pages, then All entries. */
+.today-done {
+  margin-top: var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.today-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  text-align: left;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+}
+.today-page-text {
+  font-family: var(--font-write);
+  color: var(--text-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.today-done .btn {
+  align-self: center;
+}

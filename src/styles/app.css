@@ -2153,3 +2153,16 @@ html[data-holding] * {
 .today-done .btn {
   align-self: center;
 }
+
+/* Calendar: edit / log / remove a planned prompt (PRM-5) */
+.cal-form {
+  margin: var(--s3) 0;
+}
+.cal-form label {
+  display: block;
+  margin-bottom: var(--s1);
+}
+.cal-actions {
+  flex-wrap: wrap;
+  margin-bottom: var(--s2);
+}

@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Prompt } from '../db/schema';
 import { fallbackPrompt, localDay } from '../prompts/library';
 import { movePrompt, promptsInRange } from '../prompts/schedule';
+import { canChange, editPromptText, logAnsweredElsewhere, removePrompt, restorePrompt } from '../prompts/edit';
 import { canMove, monthDays, moveBlockedReason } from '../progress/calendar';
 import { writtenDays } from '../progress/streaks';
 
@@ -31,6 +32,10 @@ export function Calendar({ onOpen, onWriteToday }: Props) {
   const [moving, setMoving] = useState<Prompt | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [mode, setMode] = useState<null | 'edit' | 'done' | 'remove'>(null);
+  const [draft, setDraft] = useState('');
+  const [doneDay, setDoneDay] = useState(today);
+  const [undo, setUndo] = useState<{ id: string; text: string } | null>(null);
 
   const cells = monthDays(cursor.y, cursor.m);
   const from = cells.find(Boolean)!;
@@ -63,7 +68,10 @@ export function Calendar({ onOpen, onWriteToday }: Props) {
 
   const tapDay = (day: string) => {
     if (moving) void move(moving, day);
-    else setSelected(day);
+    else {
+      setSelected(day);
+      setMode(null);
+    }
   };
 
   const shiftMonth = (n: number) => {
@@ -74,6 +82,28 @@ export function Calendar({ onOpen, onWriteToday }: Props) {
   const title = new Date(cursor.y, cursor.m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   const sel = data?.prompts.get(selected);
   const selEntry = data?.entryByDay.get(selected);
+  const changeable = canChange(sel) && selected >= today;
+
+  const run = async (fn: () => Promise<unknown>, done: string | null = null) => {
+    try {
+      await fn();
+      setMode(null);
+      setMessage(done);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'That did not work. Nothing was changed.');
+    }
+  };
+
+  const startEdit = () => {
+    if (!sel) return;
+    setDraft(cleanPromptText(sel.text));
+    setMode('edit');
+  };
+  const startDone = () => {
+    setDraft('');
+    setDoneDay(today);
+    setMode('done');
+  };
 
   return (
     <section aria-label="Calendar">
@@ -154,6 +184,106 @@ export function Calendar({ onOpen, onWriteToday }: Props) {
           {sel && ` · ${sel.status === 'queued' ? 'planned' : sel.status === 'answered' ? 'answered' : 'shown'}`}
         </p>
         <p className="prompt-text">{sel ? cleanPromptText(sel.text) : selected === today ? fallbackPrompt() : selected < today ? 'No prompt this day.' : 'No prompt planned yet.'}</p>
+        {changeable && mode === 'edit' && (
+          <form
+            className="cal-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(() => editPromptText(db, sel.id, draft), 'Prompt updated.');
+            }}
+          >
+            <label className="small muted" htmlFor="cal-edit">
+              Wording
+            </label>
+            <textarea id="cal-edit" className="field" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <div className="row">
+              <button className="btn small" type="submit" disabled={!draft.trim()}>
+                Save
+              </button>
+              <button className="btn btn-quiet small" type="button" onClick={() => setMode(null)}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+        {changeable && mode === 'done' && (
+          <form
+            className="cal-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(
+                () => logAnsweredElsewhere(db, sel.id, { day: doneDay, answer: draft, today }),
+                draft.trim() ? 'Logged, and your answer is saved in Journal. Later prompts moved up.' : 'Logged as answered. Later prompts moved up.',
+              );
+            }}
+          >
+            <label className="small muted" htmlFor="cal-done-day">
+              Day you answered it
+            </label>
+            <input id="cal-done-day" className="field" type="date" max={today} value={doneDay} onChange={(e) => setDoneDay(e.target.value || today)} />
+            <label className="small muted" htmlFor="cal-done-text">
+              Your answer (optional, paste it here to keep it in Journal)
+            </label>
+            <textarea id="cal-done-text" className="field" rows={4} value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <div className="row">
+              <button className="btn small" type="submit">
+                Log as answered
+              </button>
+              <button className="btn btn-quiet small" type="button" onClick={() => setMode(null)}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+        {changeable && mode === 'remove' && (
+          <div className="cal-form">
+            <p className="small">Take this prompt off your plan? Later prompts move up a day. You can undo straight after.</p>
+            <div className="row">
+              <button
+                className="btn small"
+                onClick={() =>
+                  void run(async () => {
+                    const p = await removePrompt(db, sel.id, today);
+                    setUndo({ id: p.id, text: cleanPromptText(p.text) });
+                  })
+                }
+              >
+                Remove
+              </button>
+              <button className="btn btn-quiet small" onClick={() => setMode(null)}>
+                Keep it
+              </button>
+            </div>
+          </div>
+        )}
+        {undo && (
+          <div className="notice small row">
+            <span>Prompt removed. Later prompts moved up.</span>
+            <button
+              className="btn btn-quiet small"
+              onClick={() => {
+                const id = undo.id;
+                setUndo(null);
+                void run(() => restorePrompt(db, id, today), 'Prompt put back.');
+              }}
+            >
+              Undo
+            </button>
+          </div>
+        )}
+        {changeable && !mode && (
+          <div className="row cal-actions">
+            <button className="btn btn-quiet small" onClick={startDone}>
+              Already answered
+            </button>
+            <button className="btn btn-quiet small" onClick={startEdit}>
+              Edit
+            </button>
+            <button className="btn btn-quiet small" onClick={() => setMode('remove')}>
+              Remove
+            </button>
+          </div>
+        )}
         <div className="row">
           {canMove(sel, today) && (
             <button className="btn small" onClick={() => setMoving(sel)}>

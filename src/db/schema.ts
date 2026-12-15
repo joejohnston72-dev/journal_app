@@ -109,6 +109,13 @@ export interface Prompt {
   originEntryIds?: string[];
   /** Map nodes this prompt follows up (MAP-4). */
   originNodeIds?: string[];
+  /** First wording, kept when the prompt is edited on the calendar (PRM-5). Unindexed. */
+  originalText?: string | null;
+  /** Day it was answered outside the app (PRM-5). Unindexed. */
+  answeredOutside?: string | null;
+  /** Where a removed (archived) prompt was planned, and its status then, so Undo can put it back. Unindexed. */
+  removedFrom?: string | null;
+  removedStatus?: PromptStatus | null;
 }
 
 export interface Session {

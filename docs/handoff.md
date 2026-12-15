@@ -99,6 +99,7 @@ Each step is one feature on its own branch, with tests and a plain-English pull 
 ### 4. Journal index and Progress view (PROG-1 to PROG-4). Built and live 8 Dec (PR 12); Calendar kept as a third view for planning prompts
 - Journal: the Showcase 2 index. Pages and Progress share the Journal tab.
 - Progress: the large dot arc, time and words in plain numbers, the month as quiet dots (Showcase 1, screen 10).
+- Calendar (15 Dec, PRM-5): tap a day with an unanswered prompt for Already answered (date + optional pasted answer, saved as a Journal page), Edit (first wording kept in `originalText`) and Remove (archived, never deleted, with Undo). Afterwards the remaining prompts close up from today so no day is empty ([src/prompts/edit.ts](../src/prompts/edit.ts)).
 
 ### 5. Quick thought menu (CAP-2, CAP-4). Built and live 8 Dec with Thought and Link or quote
 - Voice transcription, Photo and Scan are dropped (owner, 8 Dec 2026): the iPhone keyboard's own dictation is enough, and no photos are needed.

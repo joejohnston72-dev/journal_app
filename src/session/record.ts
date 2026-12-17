@@ -2,7 +2,7 @@ import type { Entry, JournalDB, Session } from '../db/schema';
 import { newId } from '../lib/id';
 import { localDay } from '../prompts/library';
 import { isDividerLine } from '../lib/sessions';
-import type { Length, Stage } from './plan';
+import { stagesFor, type FirstPath, type Length, type Stage } from './plan';
 
 /**
  * RIT-1: the session record. Saved when the session starts (brief → Timer
@@ -10,7 +10,7 @@ import type { Length, Stage } from './plan';
  * updated; entries are written by the editor as always.
  */
 
-export async function startMorning(db: JournalDB, opts: { promptId: string | null; length: Length }, now = Date.now()): Promise<Session> {
+export async function startMorning(db: JournalDB, opts: { promptId: string | null; length: Length; first?: FirstPath }, now = Date.now()): Promise<Session> {
   const row: Session = {
     id: newId(),
     date: localDay(new Date(now)),
@@ -21,7 +21,8 @@ export async function startMorning(db: JournalDB, opts: { promptId: string | nul
     note: null,
     kind: 'morning',
     lengthMin: opts.length,
-    stage: 'prompt',
+    stage: stagesFor(opts.first)[0],
+    firstPath: opts.first ?? 'journal',
     sitSeconds: 0,
     words: 0,
     feeling: null,
@@ -32,7 +33,7 @@ export async function startMorning(db: JournalDB, opts: { promptId: string | nul
   return row;
 }
 
-type Progress = Partial<Pick<Session, 'entryId' | 'rating' | 'note' | 'sitSeconds' | 'guided' | 'words' | 'feeling' | 'intention' | 'completedAt' | 'paperMinutes'>> & { stage?: Stage };
+type Progress = Partial<Pick<Session, 'entryId' | 'rating' | 'note' | 'sitSeconds' | 'guided' | 'words' | 'feeling' | 'intention' | 'completedAt' | 'paperMinutes' | 'checkIn' | 'practice' | 'breathId' | 'breathSeconds' | 'sitRating'>> & { stage?: Stage };
 
 export async function updateMorning(db: JournalDB, id: string, patch: Progress): Promise<void> {
   await db.sessions.update(id, patch);
@@ -116,3 +117,22 @@ export function excerpt(body: string, max = 140): string {
 export function countWords(text: string): number {
   return text.trim() ? text.trim().split(/\s+/).length : 0;
 }
+
+/** "Long exhale · 10 min": the last sit that had a check-in, for Home's Meditate card. */
+export async function lastPractice(db: JournalDB): Promise<string | null> {
+  const rows = (await db.sessions.toArray()).filter((s) => s.practice && (s.sitSeconds ?? 0) > 0);
+  if (!rows.length) return null;
+  const last = rows.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
+  const name = PRACTICE_NAMES[last.practice!] ?? null;
+  if (!name) return null;
+  const mins = Math.max(1, Math.round((last.sitSeconds ?? 0) / 60));
+  return `${name} · ${mins} min`;
+}
+
+const PRACTICE_NAMES: Record<string, string> = {
+  'long-exhale': 'Long exhale',
+  'strong-inhale': 'Strong inhale',
+  box: 'Box breathing',
+  count: 'Count the out-breaths',
+  'body-scan': 'Body scan',
+};

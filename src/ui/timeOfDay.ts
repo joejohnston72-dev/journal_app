@@ -14,3 +14,9 @@ export function questionSalutation(d = new Date()): string {
   const p = partOfDay(d);
   return p === 'night' ? 'A question for tonight,' : `A question for this ${p},`;
 }
+
+/** Home's greeting (owner, 17 Dec 2026): follows the clock like everything else. */
+export function greeting(d = new Date()): string {
+  const p = partOfDay(d);
+  return p === 'night' ? 'Still up?' : `Good ${p}.`;
+}

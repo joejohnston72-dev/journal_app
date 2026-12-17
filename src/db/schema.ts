@@ -147,6 +147,16 @@ export interface Session {
   /** Paper-first morning: written in the notebook, timed here. Minutes on paper. */
   paperMinutes?: number;
   completedAt?: number | null;
+  /** Home's path (owner, 17 Dec 2026): which came first. Unindexed: no schema change. */
+  firstPath?: 'journal' | 'meditate';
+  /** MED-1 check-in before the sit, and what it recommended. */
+  checkIn?: { feel: string | null; attention: string | null; want: string | null } | null;
+  practice?: string | null;
+  /** The breath guided before the sit, and seconds spent on it. */
+  breathId?: string | null;
+  breathSeconds?: number;
+  /** MED-1: after the sit, compared with before. */
+  sitRating?: 'better' | 'same' | 'worse' | null;
 }
 
 /** MAP-1 node types (brief → Mind map). `person` is opt-in. */

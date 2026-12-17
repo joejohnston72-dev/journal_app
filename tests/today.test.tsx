@@ -36,7 +36,8 @@ describe('no time picker on Today (owner, 10 Dec 2026)', () => {
     const { Meditate } = await import('../src/ui/session/Meditate');
     const html = renderToStaticMarkup(<Meditate onProgress={() => {}} onDone={() => {}} />);
     expect(html).not.toContain('<select');
-    expect(html.match(/role="radio"/g)).toHaveLength(5);
-    expect(html).toMatch(/aria-checked="true"[^>]*>10/);
+    const chips = html.slice(html.indexOf('aria-label="How long to sit?"'));
+    expect(chips.match(/role="radio"/g)).toHaveLength(5);
+    expect(chips).toMatch(/aria-checked="true"[^>]*>10/);
   });
 });

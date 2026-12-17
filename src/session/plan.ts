@@ -7,6 +7,21 @@ export type Stage = 'prompt' | 'write' | 'reflect' | 'meditate' | 'close';
 
 export const STAGES: readonly Stage[] = ['prompt', 'write', 'reflect', 'meditate', 'close'];
 
+/**
+ * Home's two paths (owner, 17 Dec 2026): Journal first is the order above;
+ * Meditate first sits, then writes. Close is always last.
+ */
+export type FirstPath = 'journal' | 'meditate';
+const MEDITATE_FIRST: readonly Stage[] = ['meditate', 'prompt', 'write', 'reflect', 'close'];
+
+export function stagesFor(first: FirstPath = 'journal'): readonly Stage[] {
+  return first === 'meditate' ? MEDITATE_FIRST : STAGES;
+}
+
+export function isFirstPath(v: unknown): v is FirstPath {
+  return v === 'journal' || v === 'meditate';
+}
+
 export const STAGE_LABEL: Record<Stage, string> = {
   prompt: 'Prompt',
   write: 'Write',
@@ -49,8 +64,14 @@ export function openEndedProgress(ms: number): number {
 }
 
 /** The next stage, or null after Close. */
-export function nextStage(s: Stage): Stage | null {
-  return STAGES[STAGES.indexOf(s) + 1] ?? null;
+export function nextStage(s: Stage, first: FirstPath = 'journal'): Stage | null {
+  const order = stagesFor(first);
+  return order[order.indexOf(s) + 1] ?? null;
+}
+
+/** Where to go once the writing part (prompt, write, reflect) is over or skipped. */
+export function afterWriting(first: FirstPath = 'journal'): Stage {
+  return first === 'meditate' ? 'close' : 'meditate';
 }
 
 export interface BarSegment {
@@ -60,10 +81,11 @@ export interface BarSegment {
 }
 
 /** First Light's stage bar: stages behind are full, the current one fills as it goes. */
-export function stageBar(current: Stage, progress = 0): BarSegment[] {
-  const at = STAGES.indexOf(current);
+export function stageBar(current: Stage, progress = 0, first: FirstPath = 'journal'): BarSegment[] {
+  const order = stagesFor(first);
+  const at = order.indexOf(current);
   const p = Math.min(1, Math.max(0, progress));
-  return STAGES.map((stage, i) => ({ stage, fill: i < at ? 1 : i === at ? p : 0 }));
+  return order.map((stage, i) => ({ stage, fill: i < at ? 1 : i === at ? p : 0 }));
 }
 
 /**

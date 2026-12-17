@@ -275,6 +275,28 @@ Journal App — Product Brief & Build Framework
                                                 Minutes logged via
                                                 Shortcut
 
+  MED-1             Meditation check-in         Three one-tap questions     Must     owner, 17 Dec 2026
+                    (17 Dec 2026)               (feel, attention, want),
+                                                each with a how-to-tell
+                                                hint, recommend a
+                                                practice: breath guide,
+                                                then the sit, then an
+                                                optional Better / Same /
+                                                Worse rating. Plain rules
+                                                in src/session/recommend.ts
+                                                (Huberman Lab, Essentials:
+                                                The Science of Meditation)
+
+  HOME-1            Two paths from Home         Meditate first or Journal   Must     owner, 17 Dec 2026
+                    (17 Dec 2026)               first; the other follows,
+                                                then Close
+
+  UX-5              Depth (17 Dec 2026)         Light from above that       Should   owner, 17 Dec 2026
+                                                drifts and follows the
+                                                time of day, floating
+                                                cards, glowing choices;
+                                                still under Reduce Motion
+
   RIT-3             Guided                      Play your own audio, or     Should   “guided or unguided”
                     meditation                  hand off to your
                                                 meditation app

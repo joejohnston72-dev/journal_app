@@ -115,6 +115,12 @@ Each step is one feature on its own branch, with tests and a plain-English pull 
 - Dropped 8 Dec: Start my morning, all Shortcuts (Action Button, Medito, Mindful Minutes) and Apple Health.
 - Morning reminder (NOTIF-1): built with no new packages. Table and RLS in [20261208000000_push_reminders.sql](../supabase/migrations/20261208000000_push_reminders.sql), sender in [supabase/functions/send-reminders](../supabase/functions/send-reminders) (Web Push with WebCrypto), Settings → Morning reminder. Waits on the owner's one-time setup in [how-to-use](how-to-use.md), part A (Supabase isn't connected on the live site yet) and part B.
 
+### 7b. Two paths, meditation check-in and depth (HOME-1, MED-1, UX-5). Built 17 Dec
+- Home: "Meditate first" or "Journal first" cards replace Hold to begin; the other half follows, then Close (`stagesFor` in [plan.ts](../src/session/plan.ts)).
+- Meditate: check-in pills with how-to-tell hints → recommended practice ([recommend.ts](../src/session/recommend.ts)) → breath guide (circle grows on the in-breath; cyclic breathing offered as "Stronger" with a safety line) → sit → optional Better / Same / Worse. Path, check-in, practice, breath and rating are stored on the session row (synced); the last check-in is the synced setting `daybook.checkIn`.
+- Depth: `.sky` light in App (position follows `partOfDay`), floating cards, glowing pills. Drafts on the [design canvas](https://claude.ai/artifact/HB1JeUhBzs9365frCF2mX6); Journal, Progress and Map drafts there are not built yet beyond the shared card/tab styles.
+- Known gap: once today's prompt is answered, Home shows today's pages (as before) and no Meditate card.
+
 ### 8. Later: native wrapper (brief phase P6)
 - Needs a current Mac, and Capacitor, which is a new package to approve.
 - Adds the Lock Screen prompt, widgets, bells with the phone locked, an alarm that sounds on Silent, a Live Activity, vibration and tinted icons.

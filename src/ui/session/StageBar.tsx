@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { Icon } from '../icons';
-import { STAGE_LABEL, stageBar, type Stage } from '../../session/plan';
+import { STAGE_LABEL, stageBar, type FirstPath, type Stage } from '../../session/plan';
 
 /** RIT-1: First Light's stage bar. Five thin segments; the current one fills as it goes. */
-export function StageBar({ stage, progress, detail, status, onLeave, onSkip }: { stage: Stage; progress: number; detail?: string; status?: ReactNode; onLeave: () => void; onSkip?: () => void }) {
-  const segs = stageBar(stage, progress);
+export function StageBar({ stage, progress, first, detail, status, onLeave, onSkip }: { stage: Stage; progress: number; first?: FirstPath; detail?: string; status?: ReactNode; onLeave: () => void; onSkip?: () => void }) {
+  const segs = stageBar(stage, progress, first);
   return (
     <div className="stage-head">
       <div className="stage-bar" role="progressbar" aria-label="Session" aria-valuemin={1} aria-valuemax={6} aria-valuenow={segs.findIndex((s) => s.stage === stage) + 1} aria-valuetext={STAGE_LABEL[stage]}>

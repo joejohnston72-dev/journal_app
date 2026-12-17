@@ -6,23 +6,24 @@ import { findTodaysEntry, findTodaysNotes, todaysEntryNumber } from '../db/entri
 import { isDividerLine } from '../lib/sessions';
 import { cleanPromptText } from '../prompts/clean';
 import { getStreak, writtenDays } from '../progress/streaks';
-import { isGentleReturn, todaysIntention } from '../session/record';
+import { isGentleReturn, lastPractice, todaysIntention } from '../session/record';
 import { lighterPrompt } from '../prompts/starter';
 import { DotArc } from './DotArc';
-import { HoldToBegin, type IrisOrigin } from './HoldToBegin';
-import { savedLength, type Length } from '../session/plan';
+import type { IrisOrigin } from './HoldToBegin';
+import { unlockAudio } from '../session/bell';
+import { savedLength, type FirstPath, type Length } from '../session/plan';
 import { loopStatus, refreshLine, type LoopStatus } from '../insights/due';
 import { Icon } from './icons';
 import { fallbackPrompt, localDay, ratePrompt, skipPrompt, todaysPrompt } from '../prompts/library';
-import { questionSalutation } from './timeOfDay';
+import { greeting } from './timeOfDay';
 
 interface Props {
   /** Opens the step-by-step Refresh with Claude. */
   onRefresh: () => void;
   /** UX-4: Settings lives behind a button at the top of Today. */
   onSettings: () => void;
-  /** RIT-1: Hold to begin starts the morning session. */
-  onBegin: (opts: { iris: IrisOrigin; length: Length; gentle?: { text: string } }) => void;
+  /** RIT-1: a path card starts the session; `first` says what comes first (owner, 17 Dec 2026). */
+  onBegin: (opts: { iris: IrisOrigin; length: Length; gentle?: { text: string }; first: FirstPath }) => void;
   /** Opens one of today's pages (the prompt answer or the quick notes). */
   onOpenEntry: (entryId: string) => void;
   /** Goes to the Journal library of every entry. */
@@ -50,6 +51,7 @@ export function Today({ onRefresh, onSettings, onBegin, onOpenEntry, onJournal }
 
   const answer = useLiveQuery(() => findTodaysEntry(db, new Date()), [day]);
   const notes = useLiveQuery(() => findTodaysNotes(db, new Date()), [day]);
+  const lastSit = useLiveQuery(() => lastPractice(db), []);
 
   if (servedId === undefined) return <main className="screen" />;
   // Once today's prompt is answered it leaves Today; today's own pages take its place (owner, 13 Dec 2026).
@@ -78,18 +80,30 @@ export function Today({ onRefresh, onSettings, onBegin, onOpenEntry, onJournal }
         <DoneToday answer={answer} notes={notes} onOpenEntry={onOpenEntry} onJournal={onJournal} />
       ) : (
         <>
-      <section className={long ? 'letter letter-long' : 'letter'} aria-label="Today’s prompt">
-        <p className="letter-salutation">{gentle ? 'Welcome back. Something light,' : questionSalutation(now)}</p>
-        <p className="letter-text">{text}</p>
-        {!gentle && served?.why && <p className="letter-why">— {served.why}</p>}
-      </section>
-      <div className="today-begin">
-        {/* No time picker: writing takes as long as it takes; the sit length is chosen on Meditate (owner, 10 Dec 2026). */}
-        <HoldToBegin label="Hold to begin" onBegin={(iris) => onBegin({ iris, length: savedLength(), gentle: gentle ? { text } : undefined })} />
+      {streak && <DotArc streak={streak} />}
+      <h1 className="today-greeting">{greeting(now)}</h1>
+      <p className="today-ask">Where would you like to start?</p>
+      {/* Two paths (owner, 17 Dec 2026): choose what comes first; the other follows, then Close. */}
+      <div className="paths">
+        <PathCard
+          kind="meditate"
+          title="Meditate first"
+          line="Check in, breathe, sit. Then write."
+          foot={lastSit ? `Last time: ${lastSit}` : undefined}
+          onBegin={(iris) => onBegin({ iris, length: savedLength(), gentle: gentle ? { text } : undefined, first: 'meditate' })}
+        />
+        <PathCard
+          kind="journal"
+          title="Journal first"
+          quote={text}
+          long={long}
+          foot={gentle ? 'Welcome back. Something light.' : 'Write, reflect. Then sit.'}
+          onBegin={(iris) => onBegin({ iris, length: savedLength(), gentle: gentle ? { text } : undefined, first: 'journal' })}
+        />
       </div>
         </>
       )}
-      {streak && <DotArc streak={streak} />}
+      {done && streak && <DotArc streak={streak} />}
       {!gentle && served && served.status !== 'answered' && (
         <button className="btn btn-quiet small not-today" onClick={async () => setServedId((await skipPrompt(db, served.id))?.id ?? null)}>
           Not today
@@ -181,5 +195,30 @@ export function PromptFeedback({ prompt }: { prompt: Prompt }) {
         </form>
       )}
     </div>
+  );
+}
+
+/** One of Home's two paths: a floating card that opens the session like an iris. */
+function PathCard({ kind, title, line, quote, long, foot, onBegin }: { kind: FirstPath; title: string; line?: string; quote?: string; long?: boolean; foot?: string; onBegin: (iris: IrisOrigin) => void }) {
+  return (
+    <button
+      type="button"
+      className={`path-card path-${kind}`}
+      onClick={(e) => {
+        unlockAudio();
+        const b = e.currentTarget.getBoundingClientRect();
+        onBegin({ x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.min(b.width, b.height) / 2 });
+      }}
+    >
+      <span className="path-badge" aria-hidden="true">
+        <Icon name={kind === 'meditate' ? 'sit' : 'page'} size={26} />
+      </span>
+      <span className="path-body">
+        <span className="path-title">{title}</span>
+        {line && <span className="path-line">{line}</span>}
+        {quote && <span className={long ? 'path-quote path-quote-long' : 'path-quote'}>{quote}</span>}
+        {foot && <span className="path-foot">{foot}</span>}
+      </span>
+    </button>
   );
 }

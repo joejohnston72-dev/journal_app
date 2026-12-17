@@ -10,7 +10,8 @@ import { db } from './db/schema';
 import { findTodaysEntry, findTodaysNotes } from './db/entries';
 import { fallbackPrompt, todaysPrompt } from './prompts/library';
 import { startMorning } from './session/record';
-import type { Length } from './session/plan';
+import type { FirstPath, Length } from './session/plan';
+import { partOfDay } from './ui/timeOfDay';
 import { SessionScreen } from './ui/session/SessionScreen';
 import { cleanPromptText } from './prompts/clean';
 import type { ShownPrompt } from './ui/session/PromptStage';
@@ -66,12 +67,12 @@ export function App() {
   };
 
   // RIT-1: Hold to begin opens the morning session like an iris.
-  const [session, setSession] = useState<{ id: string; length: Length; prompt: ShownPrompt; iris?: IrisOrigin } | null>(null);
-  const beginSession = async ({ iris, length, gentle }: { iris?: IrisOrigin; length: Length; gentle?: { text: string } }) => {
+  const [session, setSession] = useState<{ id: string; length: Length; prompt: ShownPrompt; iris?: IrisOrigin; first: FirstPath } | null>(null);
+  const beginSession = async ({ iris, length, gentle, first = 'journal' }: { iris?: IrisOrigin; length: Length; gentle?: { text: string }; first?: FirstPath }) => {
     // Gentle return: the light prompt Today showed, not the planned one (which stays on its day).
     const p = gentle ? null : await todaysPrompt(db);
-    const row = await startMorning(db, { promptId: p?.id ?? null, length });
-    setSession({ id: row.id, length, iris, prompt: { id: p?.id ?? null, text: gentle?.text ?? cleanPromptText(p?.text ?? fallbackPrompt()), why: gentle ? 'A light one to come back in' : (p?.why ?? null) } });
+    const row = await startMorning(db, { promptId: p?.id ?? null, length, first });
+    setSession({ id: row.id, length, iris, first, prompt: { id: p?.id ?? null, text: gentle?.text ?? cleanPromptText(p?.text ?? fallbackPrompt()), why: gentle ? 'A light one to come back in' : (p?.why ?? null) } });
   };
   const closeEditor = (savedEntryId?: string, wrote?: boolean) => {
     // Only sessions started from today's prompt, where something was written, get the close step.
@@ -97,6 +98,8 @@ export function App() {
 
   return (
     <div className="app">
+      {/* Depth (owner, 17 Dec 2026): a soft light that drifts and follows the time of day. */}
+      <div className="sky" data-part={partOfDay()} aria-hidden="true" />
       {/* Behind a full-screen page or the session, the app can't be reached by Tab or VoiceOver. */}
       <div className="app-main" inert={Boolean(editing || session || reflecting || refreshing)}>
         {tab === 'today' && <Today onRefresh={() => refresh(true)} onSettings={() => setTab('settings')} onBegin={(o) => void beginSession(o)} onOpenEntry={(entryId) => open({ entryId })} onJournal={() => setTab('journal')} />}
@@ -122,7 +125,7 @@ export function App() {
       {refreshing && <Refresh onClose={() => refresh(false)} />}
       {session && (
         <Iris key={session.id} origin={session.iris}>
-          <SessionScreen sessionId={session.id} length={session.length} prompt={session.prompt} onExit={() => withTransition(() => setSession(null), 'down')} />
+          <SessionScreen sessionId={session.id} length={session.length} prompt={session.prompt} first={session.first} onExit={() => withTransition(() => setSession(null), 'down')} />
         </Iris>
       )}
       <ChoosePassword />

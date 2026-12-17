@@ -2166,3 +2166,362 @@ html[data-holding] * {
   flex-wrap: wrap;
   margin-bottom: var(--s2);
 }
+
+/* ───────────────────────────────────────────────────────────────────────────
+ * Depth (owner, 17 Dec 2026): light from above that drifts and follows the
+ * time of day, cards that float, warm glowing choices. Reduce Motion keeps
+ * the light still.
+ * ─────────────────────────────────────────────────────────────────────────── */
+/* The page colour sits on <html> so the light can sit between it and the content. */
+html:root {
+  background: var(--bg);
+}
+html body {
+  background: transparent;
+}
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sky::before {
+  content: '';
+  position: absolute;
+  width: 680px;
+  height: 600px;
+  top: -230px;
+  left: calc(var(--sky-x, 18%) - 340px);
+  background: radial-gradient(closest-side, rgba(var(--sky-rgb, var(--glow-rgb)), var(--glow-alpha)), rgba(var(--sky-rgb, var(--glow-rgb)), 0.06) 55%, transparent 100%);
+  animation: sky-drift 26s ease-in-out infinite, sky-breathe 7s ease-in-out infinite alternate;
+}
+.sky[data-part='morning'] { --sky-x: 18%; }
+.sky[data-part='afternoon'] { --sky-x: 50%; --sky-rgb: 246, 214, 160; }
+.sky[data-part='evening'] { --sky-x: 82%; --sky-rgb: 232, 140, 120; }
+.sky[data-part='night'] { --sky-x: 70%; --sky-rgb: 143, 163, 196; }
+@keyframes sky-drift {
+  0%, 100% { transform: translate(-28px, 0); }
+  50% { transform: translate(24px, 14px); }
+}
+@keyframes sky-breathe {
+  from { opacity: 0.75; }
+  to { opacity: 1; }
+}
+
+/* Cards float: a soft gradient, a lit top edge and a shadow below. */
+.card,
+.path-card,
+.rec-card,
+.today-page {
+  background: linear-gradient(180deg, var(--card-top), var(--card-bottom));
+  border: 1px solid var(--edge);
+  box-shadow: inset 0 1px 0 var(--edge-light), var(--shadow-float);
+}
+.btn-primary {
+  background: linear-gradient(180deg, var(--pill-on-top), var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 26px var(--pill-on-glow);
+}
+.tabbar {
+  box-shadow: inset 0 1px 0 var(--edge-light), var(--shadow-float);
+}
+.segmented button[aria-selected='true'],
+.length-chips button[aria-checked='true'] {
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  box-shadow: inset 0 1px 0 var(--edge-light), var(--shadow-soft);
+}
+
+/* Home: two paths (owner, 17 Dec 2026). Fits one screen, no scrolling. */
+.today-greeting {
+  font-family: var(--font-write);
+  font-weight: 400;
+  font-size: clamp(1.6rem, 4vh, 2.1rem);
+  line-height: 1.15;
+  text-align: center;
+  margin: var(--s2) 0 0;
+}
+.today-ask {
+  text-align: center;
+  color: var(--text-soft);
+  margin: var(--s1) 0 var(--s4);
+}
+.today .dot-arc {
+  margin: var(--s3) auto 0;
+}
+.paths {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-height: 0;
+}
+.path-card {
+  appearance: none;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  width: 100%;
+  padding: var(--s4) var(--s5) var(--s4) var(--s4);
+  border-radius: 24px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.path-card:active {
+  transform: scale(0.98);
+}
+.path-meditate {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: inset 0 1px 0 var(--edge-light), var(--shadow-float), 0 0 0 6px color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.path-badge {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.path-meditate .path-badge {
+  background: radial-gradient(circle at 50% 40%, var(--badge-warm), transparent 85%);
+  color: var(--accent);
+}
+.path-journal .path-badge {
+  background: radial-gradient(circle at 50% 40%, var(--badge-cool), transparent 85%);
+  color: var(--text-soft);
+}
+.path-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.path-title {
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+.path-line,
+.path-foot {
+  font-size: var(--text-sm);
+  color: var(--text-soft);
+}
+.path-meditate .path-foot {
+  color: var(--accent);
+}
+.path-quote {
+  font-family: var(--font-write);
+  font-style: italic;
+  font-size: var(--text-md);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.path-quote-long {
+  font-size: var(--text-sm);
+  -webkit-line-clamp: 4;
+}
+
+/* Session: the same light, lower and stiller. */
+.session {
+  background: radial-gradient(120% 60% at 50% -10%, rgba(var(--glow-rgb), 0.12), transparent 70%), var(--deep);
+}
+
+/* MED-1 check-in */
+.meditate-checkin {
+  align-items: stretch;
+}
+.checkin-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.meditate-checkin {
+  padding-top: var(--s3);
+}
+.meditate-checkin .stage-foot {
+  padding-top: var(--s3);
+}
+.checkin-title {
+  font-family: var(--font-write);
+  font-weight: 400;
+  font-size: var(--text-xl);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
+  margin: 0;
+}
+.checkin-q p {
+  margin: 0;
+}
+.checkin-label {
+  font-size: var(--text-md);
+}
+.checkin-hint {
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--muted);
+  margin: 2px 0 var(--s2) !important;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.pills-even .pill {
+  flex: 1;
+}
+.pill {
+  appearance: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  min-height: 40px;
+  padding: 0 var(--s4);
+  border-radius: 999px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  border: 1px solid var(--edge);
+  box-shadow: inset 0 1px 0 var(--edge-light), var(--shadow-soft);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.pill[aria-checked='true'] {
+  background: linear-gradient(180deg, var(--pill-on-top), var(--accent));
+  color: var(--accent-ink);
+  border-color: var(--pill-on-top);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 8px var(--pill-on-glow);
+}
+.rec-card {
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 20px;
+  padding: var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.rec-card p {
+  margin: 0;
+}
+.rec-eyebrow {
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.rec-name {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.rec-row {
+  display: flex;
+  gap: var(--s3);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+.rec-key {
+  flex: 0 0 56px;
+  color: var(--muted);
+}
+.rec-stronger {
+  align-self: flex-start;
+  color: var(--accent);
+  padding-left: 0;
+}
+.rec-caution {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--warn);
+}
+.meditate-checkin .stage-foot {
+  gap: var(--s3);
+}
+
+/* Breath guide: the circle grows on the in-breath and glows brighter with it. */
+.breath-meta,
+.breath-pattern {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.breath-orb-wrap {
+  width: 260px;
+  height: 260px;
+  max-width: 70vw;
+  max-height: 70vw;
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(closest-side, rgba(var(--glow-rgb), 0.1), transparent);
+}
+.breath-orb {
+  width: 92%;
+  height: 92%;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: radial-gradient(circle at 50% 35%, rgba(var(--glow-rgb), 0.28), var(--surface) 70%);
+  box-shadow: 0 0 60px rgba(var(--glow-rgb), 0.4), inset 0 0 40px rgba(var(--glow-rgb), 0.2);
+  transition-property: transform;
+  transition-timing-function: ease-in-out;
+}
+.breath-cue {
+  font-family: var(--font-write);
+  font-size: 2rem;
+  margin: 0;
+}
+.meditate-breath .sit-body {
+  gap: var(--s4);
+}
+.meditate-breath .sit-hint,
+.meditate .sit-hint {
+  max-width: 300px;
+  text-align: center;
+}
+.sit-ring {
+  box-shadow: 0 0 0 22px color-mix(in srgb, var(--accent) 5%, transparent), 0 0 60px rgba(var(--glow-rgb), 0.18);
+}
+.rate-body {
+  align-items: stretch;
+  gap: var(--s3);
+  width: 100%;
+}
+.rate-body p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky::before {
+    animation: none;
+  }
+  .breath-orb {
+    transition-duration: 0s !important;
+  }
+}
+.checkin-q {
+  margin: 0;
+}
+/* Begin stays in reach while the check-in scrolls on small phones. */
+.meditate-checkin .stage-foot {
+  position: sticky;
+  bottom: 0;
+  margin-left: calc(-1 * var(--s4));
+  margin-right: calc(-1 * var(--s4));
+  padding: var(--s3) var(--s4) var(--s2);
+  background: linear-gradient(180deg, transparent, var(--deep) 30%);
+}
+.rec-stronger,
+.rec-stronger[aria-pressed='true'] {
+  background: none;
+  border: none;
+  box-shadow: none;
+  min-height: 36px;
+}
+.meditate.meditate-checkin .stage-foot {
+  width: auto;
+}

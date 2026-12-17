@@ -6,7 +6,7 @@ import { findTodaysEntry } from '../../db/entries';
 import { skipPrompt } from '../../prompts/library';
 import { lighterPrompt } from '../../prompts/starter';
 import { cleanPromptText } from '../../prompts/clean';
-import { nextStage, STAGE_LABEL, type Length, type Stage } from '../../session/plan';
+import { afterWriting, nextStage, STAGE_LABEL, stagesFor, type FirstPath, type Length, type Stage } from '../../session/plan';
 import { countWords, updateMorning } from '../../session/record';
 import { EntryEditor } from '../EntryEditor';
 import { Reflect } from '../Reflect';
@@ -23,6 +23,8 @@ interface Props {
   sessionId: string;
   length: Length;
   prompt: ShownPrompt;
+  /** Home's path: Meditate first sits before writing (owner, 17 Dec 2026). */
+  first?: FirstPath;
   /** Leaving keeps everything written and sat so far. */
   onExit: () => void;
 }
@@ -31,10 +33,10 @@ interface Props {
  * RIT-1 Session mode: full screen, no tab bar, five stages with the stage bar
  * that fills. Every stage can be skipped; nothing is lost by leaving.
  */
-export function SessionScreen({ sessionId, prompt: first, onExit }: Props) {
-  const [stage, setStageNow] = useState<Stage>('prompt');
+export function SessionScreen({ sessionId, prompt: firstPrompt, first = 'journal', onExit }: Props) {
+  const [stage, setStageNow] = useState<Stage>(() => stagesFor(first)[0]!);
   const [progress, setProgress] = useState(0);
-  const [prompt, setPrompt] = useState(first);
+  const [prompt, setPrompt] = useState(firstPrompt);
   const [lighterTurn, setLighterTurn] = useState(0);
   const [entryId, setEntryId] = useState<string | undefined>();
   const [words, setWords] = useState(0);
@@ -53,7 +55,7 @@ export function SessionScreen({ sessionId, prompt: first, onExit }: Props) {
     },
     [onExit, sessionId],
   );
-  const next = () => go(nextStage(stage));
+  const next = () => go(nextStage(stage, first));
 
   // Write: start from today's page, so the morning's words stay on one page.
   const startWriting = async () => {
@@ -71,10 +73,10 @@ export function SessionScreen({ sessionId, prompt: first, onExit }: Props) {
       await updateMorning(db, sessionId, { entryId: savedId, words: w });
     }
     setWords(w);
-    go(wrote && savedId ? 'reflect' : 'meditate');
+    go(wrote && savedId ? 'reflect' : afterWriting(first));
   };
 
-  const head = (detail?: string, skip = true) => <StageBar stage={stage} progress={progress} detail={detail} onLeave={onExit} onSkip={skip ? next : undefined} />;
+  const head = (detail?: string, skip = true) => <StageBar stage={stage} progress={progress} first={first} detail={detail} onLeave={onExit} onSkip={skip ? next : undefined} />;
 
   if (stage === 'write' && paper) {
     return (
@@ -85,7 +87,7 @@ export function SessionScreen({ sessionId, prompt: first, onExit }: Props) {
           onProgress={setProgress}
           onDone={async (mins) => {
             await updateMorning(db, sessionId, { paperMinutes: Math.max(1, mins) });
-            go('meditate');
+            go(afterWriting(first));
           }}
         />
       </div>
@@ -102,7 +104,7 @@ export function SessionScreen({ sessionId, prompt: first, onExit }: Props) {
             promptId={prompt.id ?? undefined}
             capture
             onClose={(id, wrote) => void doneWriting(id, wrote)}
-            top={<StageBar stage="write" progress={p} detail={label} status={<BackupMark entryId={entryId} />} onLeave={onExit} />}
+            top={<StageBar stage="write" progress={p} first={first} detail={label} status={<BackupMark entryId={entryId} />} onLeave={onExit} />}
           />
         )}
       />
@@ -117,7 +119,7 @@ export function SessionScreen({ sessionId, prompt: first, onExit }: Props) {
           <PromptStage
             prompt={prompt}
             onWrite={() => void startWriting()}
-            onNotToday={() => go('meditate')}
+            onNotToday={() => go(afterWriting(first))}
             onPaper={() => {
               setPaper(true);
               go('write');
@@ -145,7 +147,7 @@ export function SessionScreen({ sessionId, prompt: first, onExit }: Props) {
               sessionId={sessionId}
               entryId={entryId}
               promptId={prompt.id ?? undefined}
-              onDone={() => go('meditate')}
+              onDone={() => go(afterWriting(first))}
             />
           </div>
         </>
@@ -155,10 +157,11 @@ export function SessionScreen({ sessionId, prompt: first, onExit }: Props) {
           {head()}
           <Meditate
             onProgress={setProgress}
-            onDone={({ seconds, guided }) => {
+            next={first === 'meditate' ? 'journal' : 'close'}
+            onDone={({ seconds, guided, checkIn, practice, breathId, breathSeconds, rating }) => {
               setSitSeconds(seconds);
-              void updateMorning(db, sessionId, { sitSeconds: seconds, guided });
-              go('close');
+              void updateMorning(db, sessionId, { sitSeconds: seconds, guided, checkIn, practice, breathId, breathSeconds, sitRating: rating });
+              go(nextStage('meditate', first));
             }}
           />
         </>

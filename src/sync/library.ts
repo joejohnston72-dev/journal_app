@@ -31,6 +31,7 @@ export const SYNCED_META = ['imports.batches'] as const;
 export const SYNCED_SETTINGS = [
   'daybook.theme',
   'daybook.sitMinutes',
+  'daybook.checkIn',
   'daybook.sessionLength',
   'daybook.reminderTime',
   'daybook.mapView',

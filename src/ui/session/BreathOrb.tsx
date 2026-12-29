@@ -1,13 +1,13 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { fullnessAt, type Breath } from '../../session/recommend';
-import { reducedMotion } from '../motion';
 
 const SMALL = 0.58;
 
 /**
  * The breathing circle. Its size is worked out from the clock on every frame,
  * so it moves from the very first breath, never jumps, and can pause anywhere.
- * With Reduce Motion it stays one size and brightens instead.
+ * It keeps moving under Reduce Motion: this slow swell is the instruction itself,
+ * not decoration, and without it there is nothing to breathe with.
  */
 export function BreathOrb({ breath, elapsed, children }: { breath: Breath | null; elapsed: () => number; children: ReactNode }) {
   const orb = useRef<HTMLSpanElement>(null);
@@ -15,12 +15,11 @@ export function BreathOrb({ breath, elapsed, children }: { breath: Breath | null
   read.current = elapsed;
   useEffect(() => {
     if (!breath) return;
-    const still = reducedMotion();
     let id = 0;
     const draw = () => {
       const full = fullnessAt(breath, read.current());
       if (orb.current) {
-        orb.current.style.transform = `scale(${still ? 0.85 : SMALL + (1 - SMALL) * full})`;
+        orb.current.style.transform = `scale(${SMALL + (1 - SMALL) * full})`;
         orb.current.style.opacity = String(0.6 + 0.4 * full);
       }
       id = requestAnimationFrame(draw);

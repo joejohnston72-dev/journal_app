@@ -68,7 +68,7 @@ export type BreathId = 'long-exhale' | 'strong-inhale' | 'cyclic' | 'box' | 'cou
 
 export interface Phase {
   /** What the guide says. */
-  cue: 'In' | 'Hold' | 'Out' | 'In, in' | 'Breathe' | 'Hold, empty' | 'In and hold';
+  cue: 'In' | 'Hold' | 'Out' | 'In, in' | 'Breathe' | 'Hold, empty';
   seconds: number;
   /** Where the circle goes: 1 = full, 0 = small. */
   to: 0 | 1;
@@ -90,7 +90,7 @@ export interface Breath {
 
 const P = (cue: Phase['cue'], seconds: number, to: 0 | 1): Phase => ({ cue, seconds, to });
 
-const cyclicRound: Phase[] = [...Array.from({ length: 30 }, () => [P('In', 1.5, 1), P('Out', 1.5, 0)]).flat(), P('Hold, empty', 30, 0), P('In and hold', 15, 1)];
+const cyclicRound: Phase[] = [...Array.from({ length: 30 }, () => [P('In', 1.5, 1), P('Out', 1.5, 0)]).flat(), P('Hold, empty', 30, 0), P('In', 3, 1), P('Hold', 15, 1), P('Out', 3, 0)];
 
 export const BREATHS: Record<BreathId, Breath> = {
   'long-exhale': {
@@ -199,19 +199,52 @@ export function breathMs(b: Breath): number {
 }
 
 /** Where the guide is at `ms` in: the phase, how far through it (0–1), and the round. */
-export function phaseAt(b: Breath, ms: number): { phase: Phase; progress: number; round: number; done: boolean } {
+export function phaseAt(b: Breath, ms: number): { phase: Phase; index: number; progress: number; round: number; done: boolean } {
   const cycleMs = b.cycle.reduce((n, p) => n + p.seconds, 0) * 1000;
   const total = cycleMs * b.rounds;
-  if (ms >= total) return { phase: b.cycle[b.cycle.length - 1]!, progress: 1, round: b.rounds, done: true };
+  if (ms >= total) return { phase: b.cycle[b.cycle.length - 1]!, index: b.cycle.length - 1, progress: 1, round: b.rounds, done: true };
   const t = Math.max(0, ms);
   const round = Math.floor(t / cycleMs) + 1;
   let inCycle = t % cycleMs;
-  for (const phase of b.cycle) {
+  for (const [index, phase] of b.cycle.entries()) {
     const len = phase.seconds * 1000;
-    if (inCycle < len) return { phase, progress: inCycle / len, round, done: false };
+    if (inCycle < len) return { phase, index, progress: inCycle / len, round, done: false };
     inCycle -= len;
   }
-  return { phase: b.cycle[0]!, progress: 0, round, done: false };
+  return { phase: b.cycle[0]!, index: 0, progress: 0, round, done: false };
+}
+
+/** How full the circle is (0–1) at `ms`: it moves smoothly from where the last part left it. */
+export function fullnessAt(b: Breath, ms: number): number {
+  if (ms <= 0) return 0;
+  const { phase, index, progress, round, done } = phaseAt(b, ms);
+  if (done) return phase.to;
+  const before = index > 0 ? b.cycle[index - 1]!.to : round > 1 ? b.cycle[b.cycle.length - 1]!.to : 0;
+  return before + (phase.to - before) * (0.5 - Math.cos(Math.PI * progress) / 2);
+}
+
+/** Which tone goes with this part of the breath. */
+export function soundFor(p: Phase): 'in' | 'hold' | 'out' | 'empty' {
+  if (p.cue === 'Hold' || p.cue === 'Hold, empty') return p.to ? 'hold' : 'empty';
+  return p.to ? 'in' : 'out';
+}
+
+/** The number in the circle: counts up with you; long holds count down. None for quick or natural breaths. */
+export function countAt(p: Phase, progress: number): number | null {
+  if (p.cue === 'Breathe' || p.seconds < 3) return null;
+  const gone = Math.floor(progress * p.seconds);
+  return p.seconds > 8 ? Math.ceil(p.seconds - progress * p.seconds) : Math.min(p.seconds, gone + 1);
+}
+
+/** "Round 2 of 8", or for the 30-breath rounds "Round 1 of 3 · breath 12 of 30". */
+export function roundLabel(b: Breath, index: number, round: number): string {
+  const base = `Round ${round} of ${b.rounds}`;
+  return b.id === 'cyclic' && index < 60 ? `${base} · breath ${Math.floor(index / 2) + 1} of 30` : base;
+}
+
+/** "2 min" */
+export function breathMinutes(b: Breath): string {
+  return `${Math.max(1, Math.round(breathMs(b) / 60_000))} min`;
 }
 
 export type SitRating = 'better' | 'same' | 'worse';

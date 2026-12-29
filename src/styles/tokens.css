@@ -63,6 +63,7 @@
   --text-soft: #bab5ae;
   --muted: #8e93a0;
   --accent: #f0ab7f;
+  --tone-dawn: #f0ab7f;
   --accent-ink: #24140a;
   --focus: #f0ab7f66;
   --warn: #e3a982;
@@ -79,6 +80,15 @@
   --pill-on-glow: rgba(240, 171, 127, 0.22);
   --badge-warm: rgba(240, 171, 127, 0.4);
   --badge-cool: rgba(143, 163, 196, 0.38);
+  /* Session colours (owner, 29 Dec 2026): one per part. Dawn is the theme's own accent. */
+  --tone-breathe: #8fd0c4;
+  --tone-breathe-rgb: 143, 208, 196;
+  --tone-sit: #a9b6f0;
+  --tone-sit-rgb: 140, 155, 235;
+  --tone-write: #e8c87e;
+  --tone-write-rgb: 232, 200, 126;
+  --tone-reflect: #e9a5b6;
+  --tone-reflect-rgb: 233, 150, 170;
 }
 
 /* Linen: light theme */
@@ -93,6 +103,7 @@
   --text-soft: #434959;
   --muted: #625f55;
   --accent: #2f4e86;
+  --tone-dawn: #2f4e86;
   --accent-ink: #f5f7fc;
   --focus: #2f4e8644;
   --warn: #8a4f2b;
@@ -108,6 +119,14 @@
   --pill-on-glow: rgba(47, 78, 134, 0.16);
   --badge-warm: rgba(240, 171, 127, 0.45);
   --badge-cool: rgba(47, 78, 134, 0.22);
+  --tone-breathe: #1d6a61;
+  --tone-breathe-rgb: 110, 190, 175;
+  --tone-sit: #4d4b9e;
+  --tone-sit-rgb: 150, 150, 225;
+  --tone-write: #77560f;
+  --tone-write-rgb: 225, 185, 95;
+  --tone-reflect: #94405a;
+  --tone-reflect-rgb: 225, 150, 170;
 }
 
 @media (prefers-color-scheme: light) {
@@ -122,6 +141,7 @@
     --text-soft: #434959;
     --muted: #625f55;
     --accent: #2f4e86;
+    --tone-dawn: #2f4e86;
     --accent-ink: #f5f7fc;
     --focus: #2f4e8644;
     --warn: #8a4f2b;
@@ -137,6 +157,14 @@
     --pill-on-glow: rgba(47, 78, 134, 0.16);
     --badge-warm: rgba(240, 171, 127, 0.45);
     --badge-cool: rgba(47, 78, 134, 0.22);
+    --tone-breathe: #1d6a61;
+    --tone-breathe-rgb: 110, 190, 175;
+    --tone-sit: #4d4b9e;
+    --tone-sit-rgb: 150, 150, 225;
+    --tone-write: #77560f;
+    --tone-write-rgb: 225, 185, 95;
+    --tone-reflect: #94405a;
+    --tone-reflect-rgb: 225, 150, 170;
   }
 }
 

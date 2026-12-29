@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Today } from './ui/Today';
 import { Journal } from './ui/Journal';
 import { Settings } from './ui/Settings';
@@ -21,6 +21,7 @@ import { CAPTURES, type Capture } from './ui/quickMenu';
 import { Iris } from './ui/Iris';
 import { ChoosePassword } from './ui/ChoosePassword';
 import { tabDirection, withTransition } from './ui/motion';
+import { useSwipe } from './ui/swipe';
 import type { IrisOrigin } from './ui/HoldToBegin';
 
 type Tab = 'today' | 'journal' | 'map' | 'settings';
@@ -52,6 +53,11 @@ export function App() {
   const setTab = (to: Tab) => {
     if (to !== tab) withTransition(() => setTabNow(to), tabDirection(SCREEN_ORDER, tab, to));
   };
+  // UX-2: swipe between tabs. The map itself keeps its own dragging.
+  const main = useRef<HTMLDivElement>(null);
+  const at = TABS.findIndex((t) => t.id === tab);
+  const [before, after] = tab === 'settings' ? [TABS[0], undefined] : [TABS[at - 1], TABS[at + 1]];
+  useSwipe(main, { back: before && (() => setTab(before.id)), forward: after && (() => setTab(after.id)) }, '.screen, .map-full');
   // Home-screen "Start writing" shortcut: open straight into today's page.
   useEffect(() => {
     if (new URLSearchParams(location.search).get('action') !== 'write') return;
@@ -101,7 +107,7 @@ export function App() {
       {/* Depth (owner, 17 Dec 2026): a soft light that drifts and follows the time of day. */}
       <div className="sky" data-part={partOfDay()} aria-hidden="true" />
       {/* Behind a full-screen page or the session, the app can't be reached by Tab or VoiceOver. */}
-      <div className="app-main" inert={Boolean(editing || session || reflecting || refreshing)}>
+      <div ref={main} className="app-main" inert={Boolean(editing || session || reflecting || refreshing)}>
         {tab === 'today' && <Today onRefresh={() => refresh(true)} onSettings={() => setTab('settings')} onBegin={(o) => void beginSession(o)} onOpenEntry={(entryId) => open({ entryId })} onJournal={() => setTab('journal')} />}
         {tab === 'journal' && <Journal onOpen={(entryId) => open({ entryId })} onWriteToday={() => void writeToday()} />}
         {tab === 'map' && <MapScreen onOpenEntry={(entryId) => open({ entryId })} onRefresh={() => refresh(true)} />}

@@ -83,7 +83,7 @@ describe('MED-1 check-in: which practice for right now', () => {
     }
     expect(html).toContain('Try this');
     expect(html).toContain('How long to sit?');
-    expect(html).toContain('>Begin<');
+    expect(html).toContain('>Continue<');
   });
 });
 

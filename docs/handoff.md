@@ -121,6 +121,13 @@ Each step is one feature on its own branch, with tests and a plain-English pull 
 - Depth: `.sky` light in App (position follows `partOfDay`), floating cards, glowing pills. Drafts on the [design canvas](https://claude.ai/artifact/HB1JeUhBzs9365frCF2mX6); Journal, Progress and Map drafts there are not built yet beyond the shared card/tab styles.
 - Known gap: once today's prompt is answered, Home shows today's pages (as before) and no Meditate card.
 
+### 7c. Session flow polish (RIT-1, RIT-2, MED-1, UX-2, ECHO-1). Built 29 Dec
+- Each part has a colour ([tone.ts](../src/session/tone.ts), `--tone-*` in [tokens.css](../src/styles/tokens.css)): dawn for check-in and Close, sea green Breathe, blue Sit, gold Prompt and Write, rose Reflect. The bar names all five parts and says what's next.
+- Every step eases into the next (`stage` / `stage-back` in [motion.ts](../src/ui/motion.ts)). Swipe left or right between tabs and session steps ([swipe.ts](../src/ui/swipe.ts)); a sit that has started only ends with its button. Going back keeps the sit, the rating, the words and half-filled answers.
+- "Tap to begin" page before breathing or a body scan, then a 3 second count. The breathing page shows only the cue, the count and the round.
+- Sounds, all made in code ([bell.ts](../src/session/bell.ts)): breath tones, a chime between parts, the bowl. One switch (`daybook.sound`, synced) in Settings and in the session. During a meditation they ask iPhone to play even on Silent (Audio Session API, iOS 16.4+); needs checking on the owner's phone.
+- Reflect: one question with its answer box, then how the writing felt; prompt feedback is folded away. Questions back that count on an answer never given ("your three reasons") are swapped for an open one, and analyst v6 / history h4 tell Claude not to write them.
+
 ### 8. Later: native wrapper (brief phase P6)
 - Needs a current Mac, and Capacitor, which is a new package to approve.
 - Adds the Lock Screen prompt, widgets, bells with the phone locked, an alarm that sounds on Silent, a Live Activity, vibration and tinted icons.

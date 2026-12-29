@@ -2441,48 +2441,6 @@ html body {
   gap: var(--s3);
 }
 
-/* Breath guide: the circle grows on the in-breath and glows brighter with it. */
-.breath-meta,
-.breath-pattern {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-.breath-orb-wrap {
-  width: 260px;
-  height: 260px;
-  max-width: 70vw;
-  max-height: 70vw;
-  border-radius: 50%;
-  border: 1px solid var(--edge);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(closest-side, rgba(var(--glow-rgb), 0.1), transparent);
-}
-.breath-orb {
-  width: 92%;
-  height: 92%;
-  border-radius: 50%;
-  border: 2px solid var(--accent);
-  background: radial-gradient(circle at 50% 35%, rgba(var(--glow-rgb), 0.28), var(--surface) 70%);
-  box-shadow: 0 0 60px rgba(var(--glow-rgb), 0.4), inset 0 0 40px rgba(var(--glow-rgb), 0.2);
-  transition-property: transform;
-  transition-timing-function: ease-in-out;
-}
-.breath-cue {
-  font-family: var(--font-write);
-  font-size: 2rem;
-  margin: 0;
-}
-.meditate-breath .sit-body {
-  gap: var(--s4);
-}
-.meditate-breath .sit-hint,
-.meditate .sit-hint {
-  max-width: 300px;
-  text-align: center;
-}
 .sit-ring {
   box-shadow: 0 0 0 22px color-mix(in srgb, var(--accent) 5%, transparent), 0 0 60px rgba(var(--glow-rgb), 0.18);
 }
@@ -2499,8 +2457,8 @@ html body {
   .sky::before {
     animation: none;
   }
-  .breath-orb {
-    transition-duration: 0s !important;
+  .breath-cue {
+    animation: none;
   }
 }
 .checkin-q {
@@ -2524,4 +2482,280 @@ html body {
 }
 .meditate.meditate-checkin .stage-foot {
   width: auto;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+ * Session flow (owner, 29 Dec 2026): a colour for each part, screens that melt
+ * into each other, and one thing at a time on the breathing page.
+ * ─────────────────────────────────────────────────────────────────────────── */
+[data-tone='breathe'] { --accent: var(--tone-breathe); --glow-rgb: var(--tone-breathe-rgb); }
+[data-tone='sit'] { --accent: var(--tone-sit); --glow-rgb: var(--tone-sit-rgb); }
+[data-tone='write'] { --accent: var(--tone-write); --glow-rgb: var(--tone-write-rgb); }
+[data-tone='reflect'] { --accent: var(--tone-reflect); --glow-rgb: var(--tone-reflect-rgb); }
+[data-tone]:not([data-tone='dawn']) {
+  --pill-on-top: color-mix(in srgb, var(--accent) 88%, white);
+  --pill-on-glow: rgba(var(--glow-rgb), 0.22);
+  --focus: rgba(var(--glow-rgb), 0.45);
+}
+/* In the bar, dawn has to be named: a segment sits inside a page of another colour. */
+.stage-part[data-tone='dawn'] {
+  --accent: var(--tone-dawn);
+}
+.session,
+.editor[data-tone] {
+  background: radial-gradient(130% 70% at 50% -10%, rgba(var(--glow-rgb), 0.24), transparent 72%), var(--deep);
+}
+.session {
+  touch-action: pan-y;
+}
+
+/* The bar: five named parts, each in its colour. */
+.stage-head {
+  padding-top: var(--s3);
+}
+.stage-part {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.stage-part .stage-seg {
+  flex: none;
+  width: 100%;
+  height: 4px;
+}
+.stage-label {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--muted);
+}
+.stage-part[data-now] .stage-label {
+  color: var(--accent);
+  font-weight: 650;
+}
+.stage-part[data-now] .stage-seg {
+  background: color-mix(in srgb, var(--accent) 32%, var(--line));
+}
+.stage-back {
+  background: none;
+  flex-shrink: 0;
+  margin-left: calc(-1 * var(--s3));
+}
+.stage-back:disabled {
+  visibility: hidden;
+}
+.stage-back:disabled + .stage-where {
+  margin-left: calc(-1 * var(--s6));
+}
+.stage-where {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.stage-name {
+  color: var(--accent);
+  font-weight: 650;
+}
+.stage-next {
+  font-size: var(--text-xs);
+}
+.stage-head .stage-bar,
+.stage-head .stage-row {
+  transition: opacity var(--dur-slow) var(--ease);
+}
+.stage-head[data-quiet] .stage-bar,
+.stage-head[data-quiet] .stage-row {
+  opacity: 0.55;
+}
+.stage-intro {
+  margin: 0 0 var(--s4);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--text-soft);
+}
+
+/* Breathe and sit share one layout, so the circle stays put from page to page. */
+.breath-top {
+  min-height: 112px;
+  width: 100%;
+  max-width: 320px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+.breath-how {
+  margin: 0;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+.breath-button {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+  margin: auto;
+  font: inherit;
+  color: var(--text);
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.meditate-sit .sit-ring {
+  margin: auto;
+  flex-shrink: 0;
+}
+.breath-under {
+  min-height: 64px;
+  max-width: 300px;
+  text-align: center;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+.breath-under p {
+  margin: 0 0 var(--s2);
+}
+.breath-orb-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(300px, 78vw, 42vh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  background: radial-gradient(closest-side, rgba(var(--glow-rgb), 0.12), transparent);
+}
+.breath-orb {
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: radial-gradient(circle at 50% 35%, rgba(var(--glow-rgb), 0.34), var(--surface) 78%);
+  box-shadow: 0 0 60px rgba(var(--glow-rgb), 0.45), inset 0 0 40px rgba(var(--glow-rgb), 0.22);
+  will-change: transform, opacity;
+}
+.breath-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.breath-start {
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+/* Waiting for you: the ring breathes very slightly. */
+.breath-button:has(.breath-start) .breath-orb-wrap {
+  animation: orb-wait 3.6s var(--ease) infinite alternate;
+}
+@keyframes orb-wait {
+  from { box-shadow: 0 0 0 0 rgba(var(--glow-rgb), 0.16); }
+  to { box-shadow: 0 0 0 16px rgba(var(--glow-rgb), 0.05); }
+}
+.breath-cue {
+  font-family: var(--font-write);
+  font-size: 1.625rem;
+  line-height: 1.2;
+  animation: fade-in var(--dur-fade) var(--ease);
+}
+.breath-count {
+  min-height: 1.4em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+}
+.stage-foot.btn-duo {
+  flex-direction: row;
+  justify-content: center;
+}
+
+/*
+ * From one part to the next: the old words lift away first, the new ones settle
+ * in, and the colour melts across underneath. The bar and the circle carry over.
+ * Named only while a stage changes, so opening and closing the session is as before.
+ */
+html[data-nav^='stage'] .stage-head {
+  view-transition-name: stage-head;
+}
+html[data-nav^='stage'] .session .stage,
+html[data-nav^='stage'] .editor[data-tone] .editor-scroll {
+  view-transition-name: stage;
+}
+html[data-nav^='stage'] .breath-button,
+html[data-nav^='stage'] .meditate-sit .sit-ring {
+  view-transition-name: orb;
+}
+html[data-nav^='stage']::view-transition-group(*),
+html[data-nav^='stage']::view-transition-old(*),
+html[data-nav^='stage']::view-transition-new(*) {
+  animation-duration: 700ms;
+}
+html[data-nav^='stage']::view-transition-old(stage) {
+  animation: stage-out-left 300ms var(--ease) both;
+}
+html[data-nav^='stage']::view-transition-new(stage) {
+  animation: stage-in-right 500ms var(--ease) 220ms both;
+}
+html[data-nav='stage-back']::view-transition-old(stage) {
+  animation-name: stage-out-right;
+}
+html[data-nav='stage-back']::view-transition-new(stage) {
+  animation-name: stage-in-left;
+}
+@keyframes stage-out-left {
+  to { opacity: 0; transform: translateX(-40px); }
+}
+@keyframes stage-in-right {
+  from { opacity: 0; transform: translateX(40px); }
+}
+@keyframes stage-out-right {
+  to { opacity: 0; transform: translateX(40px); }
+}
+@keyframes stage-in-left {
+  from { opacity: 0; transform: translateX(-40px); }
+}
+/* The session's page moves with the stage change, so it doesn't fade in twice. */
+.editor[data-tone] {
+  animation: none;
+}
+@supports not (view-transition-name: none) {
+  .session .stage,
+  .editor[data-tone] {
+    animation: fade-in var(--dur-slow) var(--ease);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .breath-button:has(.breath-start) .breath-orb-wrap {
+    animation: none;
+  }
+}
+
+.meditate-breath .stage-foot,
+.meditate-sit .stage-foot {
+  min-height: calc(44px + var(--s5));
+}
+/* A choice you've made shows in the page's colour. */
+.session .stage [role='radiogroup'] .btn[aria-checked='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* Reflect: one question, its answer box, one tap. Prompt feedback stays folded. */
+.reflect-prompt {
+  margin-top: var(--s4);
+}
+.reflect-prompt summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+/* The length chips sit over the scrolling card: solid, so nothing shows through. */
+.meditate-checkin .stage-foot {
+  background: linear-gradient(180deg, transparent, var(--deep) 14px);
 }

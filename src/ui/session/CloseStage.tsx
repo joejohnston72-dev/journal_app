@@ -1,8 +1,14 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 import { noticedForClose } from '../../insights/loop';
 import { HoldToBegin } from '../HoldToBegin';
+import { partOfDay } from '../timeOfDay';
+
+export interface CloseDraft {
+  feeling: string | null;
+  intention: string;
+}
 
 export const FEELINGS = ['Heavy', 'Flat', 'Steady', 'Light'] as const;
 
@@ -11,14 +17,18 @@ export const FEELINGS = ['Heavy', 'Flat', 'Steady', 'Light'] as const;
  * feel?", one intention for the day. Hold to close. "One thing you noticed"
  * is the newest pattern from your last Claude update, with your own words.
  */
-export function CloseStage({ words, sitMinutes, onClose }: { words: number; sitMinutes: number; onClose: (r: { feeling: string | null; intention: string | null }) => void }) {
-  const [feeling, setFeeling] = useState<string | null>(null);
-  const [intention, setIntention] = useState('');
+export function CloseStage({ words, sitMinutes, draft, onDraft, onClose }: { words: number; sitMinutes: number; draft?: CloseDraft; onDraft?: (d: CloseDraft) => void; onClose: (r: { feeling: string | null; intention: string | null }) => void }) {
+  const [feeling, setFeeling] = useState<string | null>(draft?.feeling ?? null);
+  const [intention, setIntention] = useState(draft?.intention ?? '');
+  // Kept if you go back a screen.
+  useLayoutEffect(() => {
+    onDraft?.({ feeling, intention });
+  }, [feeling, intention]);
   const noticed = useLiveQuery(() => noticedForClose(db), []);
   const summary = [words ? `${words} ${words === 1 ? 'word' : 'words'}` : null, sitMinutes ? `${sitMinutes} min sat` : null].filter(Boolean).join(' · ');
   return (
     <div className="stage close">
-      <h2 className="close-title">That’s your morning.</h2>
+      <h2 className="close-title">That’s your {partOfDay()}.</h2>
       {summary && <p className="muted small">{summary}</p>}
       {noticed && (
         <section className="card quiet-card noticed" aria-label="One thing you noticed">

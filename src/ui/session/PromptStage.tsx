@@ -15,12 +15,13 @@ export interface ShownPrompt {
  * offers a gentler one. Yesterday's intention and On this day sit beneath
  * the letter (they lived on Arrive, removed 8 Dec 2026).
  */
-export function PromptStage({ prompt, onWrite, onNotToday, onSwap, onLighter, onPaper }: { prompt: ShownPrompt; onWrite: () => void; onNotToday: () => void; onSwap?: () => void; onLighter: () => void; onPaper?: () => void }) {
+export function PromptStage({ prompt, onWrite, onNotToday, onSwap, onLighter, onPaper }: { prompt: ShownPrompt; onWrite: () => void; onNotToday: () => void; onSwap?: () => void; onLighter?: () => void; onPaper?: () => void }) {
   const intention = useLiveQuery(() => yesterdaysIntention(db), []);
   const otd = useLiveQuery(() => onThisDay(db), []);
   const thread = useLiveQuery(() => yesterdaysLine(db), []);
   return (
     <div className="stage">
+      <p className="stage-intro">Read the question, take a breath, then write whatever comes.</p>
       <section className="letter" aria-label="Today’s prompt">
         <p className="letter-salutation">{questionSalutation()}</p>
         <p className="letter-text">{prompt.text}</p>
@@ -60,9 +61,11 @@ export function PromptStage({ prompt, onWrite, onNotToday, onSwap, onLighter, on
               Swap
             </button>
           )}
-          <button className="btn" onClick={onLighter}>
-            Lighter
-          </button>
+          {onLighter && (
+            <button className="btn" onClick={onLighter}>
+              Lighter
+            </button>
+          )}
         </div>
         {onPaper && (
           <button className="btn btn-quiet small center-self" onClick={onPaper}>

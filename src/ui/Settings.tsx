@@ -7,6 +7,7 @@ import { timeAgo } from '../lib/format';
 import { chooseTheme, getTheme, THEME_NAMES, type Theme } from '../lib/theme';
 import { loopStatus } from '../insights/due';
 import { motionStatus } from './motion';
+import { chime, setSound, soundOn } from '../session/bell';
 import { LoadFile } from './HistoryImport';
 import { reminderOn, reminderReadiness, savedReminderTime, setReminder, turnReminderOff } from '../notify/reminder';
 
@@ -28,6 +29,7 @@ export function Settings({ onRefresh }: { onRefresh: () => void }) {
       </Group>
       <Group title="This phone">
         <AppearanceSection />
+        <SoundSection />
         <StorageSection />
       </Group>
       {/* Everything is saved to your account and comes back on sign-in, so backup files are rarely needed (owner, 10 Dec 2026). */}
@@ -265,6 +267,29 @@ function AppearanceSection() {
           </button>
         ))}
       </div>
+    </Item>
+  );
+}
+
+/** RIT-2: one switch for the bells, breath tones and chimes. The session has the same switch. */
+function SoundSection() {
+  const [on, setOn] = useState(() => soundOn());
+  return (
+    <Item title="Sounds" desc="Quiet tones while you breathe, bells for the sit, and a soft chime between steps. During a meditation they play even with the Silent switch on.">
+      <label className="switch">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={on}
+          onChange={(e) => {
+            setOn(e.target.checked);
+            setSound(e.target.checked);
+            if (e.target.checked) chime();
+          }}
+        />
+        <span aria-hidden="true" />
+        <span className="visually-hidden">Sounds</span>
+      </label>
     </Item>
   );
 }

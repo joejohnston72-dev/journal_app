@@ -45,6 +45,16 @@ describe('theme contrast (WCAG)', () => {
     });
   }
 
+  it('every session colour reads as text and carries button text, in both themes (UX-2)', () => {
+    for (const t of Object.values(themes)) {
+      expect(t['tone-dawn']).toBe(t.accent);
+      for (const tone of ['tone-breathe', 'tone-sit', 'tone-write', 'tone-reflect']) {
+        for (const bg of ['bg', 'deep', 'surface']) expect(contrast(t[tone]!, t[bg]!), `${tone} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(t['accent-ink']!, t[tone]!), `button on ${tone}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it('"Match iPhone" in light mode uses exactly the Linen colours', () => {
     expect(block(":root[data-theme='system']")).toEqual(themes.Linen);
   });

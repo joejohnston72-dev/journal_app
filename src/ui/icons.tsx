@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from 'react';
 
-export type IconName = 'today' | 'journal' | 'map' | 'plus' | 'settings' | 'close' | 'cloud' | 'cloud-off' | 'sit' | 'page';
+export type IconName = 'today' | 'journal' | 'map' | 'plus' | 'settings' | 'close' | 'cloud' | 'cloud-off' | 'sit' | 'page' | 'back' | 'sound' | 'sound-off';
 
 const PATHS: Record<IconName, ReactNode> = {
   today: <path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 6v2M5.6 9.6 7 11M18.4 9.6 17 11" />,
@@ -26,6 +26,9 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   page: <path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 19h4" />,
+  back: <path d="M14.5 5.5 8 12l6.5 6.5" />,
+  sound: <path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10" />,
+  'sound-off': <path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM16 10l4.5 4.5M20.5 10 16 14.5" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   cloud: <path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z" />,
   'cloud-off': <path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9zM4 4l16 16" />,

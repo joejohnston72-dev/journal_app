@@ -7,6 +7,7 @@ import { markAnswered } from '../prompts/library';
 import { newId } from '../lib/id';
 import { useSyncState } from '../sync/controller';
 import { NEW_SESSION_GAP_MS, joinSessions, sessionLabel, splitSessions } from '../lib/sessions';
+import { useSwipe } from './swipe';
 import { keepCaretVisible, watchKeyboard } from '../lib/caret';
 
 const SAVE_DEBOUNCE_MS = 300;
@@ -22,14 +23,16 @@ interface Props {
   /** Called with the entry id when an entry exists, and whether anything was written this time (so a session can be rated). */
   onClose: (savedEntryId?: string, wrote?: boolean) => void;
   /** RIT-1: Session mode shows its stage bar above the page. */
-  top?: ReactNode;
+  top?: (back?: () => void) => ReactNode;
+  /** RIT-1: back to the prompt. Everything typed is saved first. */
+  onBack?: (savedEntryId?: string, wrote?: boolean) => void;
   /** CAP-1 Quick thought menu: the kind of capture, e.g. "Link or quote". Starts its own session on today's page. */
   kind?: { label: string; placeholder: string };
   /** CAP-1: a quick note. A new page is a Quick notes page (kind 'quick'), never the prompt answer; each note gets its own timed divider. */
   quick?: boolean;
 }
 
-export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top, kind, quick }: Props) {
+export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top, onBack, kind, quick }: Props) {
   const [id] = useState(() => entryId ?? newId());
   const entry = useLiveQuery(() => db.entries.get(id), [id]);
   // PRM-7: an entry opened from the Journal or Calendar still shows the prompt it answered.
@@ -129,6 +132,16 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top, 
     onClose(exists.current ? id : undefined, wrote.current);
   };
 
+  const back = onBack
+    ? async () => {
+        await flush();
+        onBack(exists.current ? id : undefined, wrote.current);
+      }
+    : undefined;
+  // UX-2: in a session, swipe right for the prompt, left when you're done; elsewhere, right closes the page.
+  const root = useRef<HTMLDivElement>(null);
+  useSwipe(root, top ? { back: back && (() => void back()), forward: () => void close() } : { back: () => void close() }, '.editor-scroll');
+
   const status = (() => {
     if (saving || timer.current) return 'Saving…';
     if (!entry) return text ? '' : 'Start writing';
@@ -138,11 +151,11 @@ export function EntryEditor({ entryId, prompt, promptId, capture, onClose, top, 
   })();
 
   return (
-    <div className="editor" role="dialog" aria-label={entry ? displayTitle(entry) : quick ? QUICK_NOTES_TITLE : 'New entry'}>
+    <div ref={root} className="editor" data-tone={top ? 'write' : undefined} role="dialog" aria-label={entry ? displayTitle(entry) : quick ? QUICK_NOTES_TITLE : 'New entry'}>
       {top ? (
         // RIT-1 Write (Showcase 1, screen 5): the prompt floats above in its own layer; you write below.
         <div className="write-top">
-          {top}
+          {top(back && (() => void back()))}
           {shownPrompt && <p className="write-top-prompt">{shownPrompt}</p>}
           <span className="visually-hidden" aria-live="polite">
             {status}

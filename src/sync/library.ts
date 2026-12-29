@@ -32,6 +32,7 @@ export const SYNCED_SETTINGS = [
   'daybook.theme',
   'daybook.sitMinutes',
   'daybook.checkIn',
+  'daybook.sound',
   'daybook.sessionLength',
   'daybook.reminderTime',
   'daybook.mapView',

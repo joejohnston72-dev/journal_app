@@ -41,4 +41,10 @@ describe('floating pill tab bar (UX-4)', async () => {
     expect(rule('.tabbar')).toMatch(/border-radius:\s*999px/);
     expect(css).toMatch(/\n\.quick-add \{/);
   });
+  it('stays put: the page never scrolls, each screen scrolls inside it (UX-3)', () => {
+    expect(rule('html,\nbody')).toMatch(/overflow:\s*hidden/);
+    expect(rule('.app')).toMatch(/\n\s*height:\s*100dvh/);
+    expect(rule('.screen')).toMatch(/overflow:\s*hidden auto/);
+    expect(rule('.screen')).toMatch(/min-height:\s*0/);
+  });
 });

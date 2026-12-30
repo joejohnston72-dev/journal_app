@@ -11,6 +11,15 @@ html {
   font-family: var(--font-ui);
 }
 
+/* UX-3: the page itself never scrolls or bounces; each .screen scrolls inside it.
+   On iPhone, scrolling the page drags fixed things (the tab bar) along with it. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 /* Dynamic Type on iOS: rem sizes follow the system text size. */
 @supports (font: -apple-system-body) {
   html {
@@ -25,7 +34,6 @@ body {
   color: var(--text);
   line-height: var(--leading-ui);
   -webkit-font-smoothing: antialiased;
-  overscroll-behavior: none;
 }
 
 button,
@@ -46,7 +54,7 @@ textarea {
 }
 
 .app {
-  min-height: 100dvh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   padding-top: env(safe-area-inset-top);
@@ -54,10 +62,13 @@ textarea {
 
 .screen {
   flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   width: 100%;
-  max-width: var(--measure);
-  margin: 0 auto;
-  padding: var(--s5) var(--s4) calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s5));
+  /* Full width so a drag anywhere scrolls; the side padding keeps the text column narrow. */
+  --side: max(var(--s4), calc((100% - var(--measure)) / 2 + var(--s4)));
+  padding: var(--s5) var(--side) calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s5));
 }
 
 /* Browsers without View Transitions: screens and sheets fade in. */
